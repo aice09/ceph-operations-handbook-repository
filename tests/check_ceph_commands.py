@@ -31,6 +31,8 @@ VALUED = {"-c", "--conf", "-n", "--name", "--id", "--user", "-k", "--keyring", "
           "--connect-timeout", "-i", "--in-file", "-o", "--out-file", "--setuser", "--setgroup"}
 FLAGS = {"-s", "--status", "-w", "--watch", "-W", "--watch-channel", "-v", "--version", "-h", "--help", "--watch-debug",
          "--verbose", "--concise", "--block", "--admin-daemon", "-p", "--period"}
+# real options that 19.2.3 does not know yet, so they are dropped before validation
+NEWER_OPTIONS = re.compile(r"--key[-_]type(=|$)")
 
 
 def by_literal():
@@ -65,7 +67,20 @@ def words(cmd):
     return out
 
 
+def drop_newer(args):
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif NEWER_OPTIONS.match(a):
+            skip = "=" not in a
+        else:
+            out.append(a)
+    return out
+
+
 def ceph(args):
+    args = drop_newer(args)
     rest, i = [], 0
     while i < len(args):
         a = args[i]
