@@ -122,6 +122,35 @@ operation fails with `InvalidBucketState` when object lock was not enabled at cr
 > **COMPLIANCE is permanent.** Use it only when the legal or policy requirement is written down and the owner has
 > signed off on the retention length. A mistaken retention cannot be shortened by Ceph administrators.
 
+### Retention and legal hold on one object
+
+Upstream defines per-object retention with `PUT` and `GET` on `?retention` and a legal hold on `?legal-hold`, and the
+bucket default with `PUT` on `?object-lock` (`Mode` is `GOVERNANCE` or `COMPLIANCE`; `Days` or `Years`). A version
+keeps its retention until its date, and a legal hold has no date.
+
+```bash
+aws --endpoint-url "$RGW_ENDPOINT" s3api put-object --bucket "$LOCKED_BUCKET" --key contract.pdf --body contract.pdf \
+    --object-lock-mode GOVERNANCE --object-lock-retain-until-date 2027-01-31T00:00:00Z
+VERSION=$(aws --endpoint-url "$RGW_ENDPOINT" s3api head-object --bucket "$LOCKED_BUCKET" --key contract.pdf \
+    --query VersionId --output text)
+aws --endpoint-url "$RGW_ENDPOINT" s3api get-object-retention --bucket "$LOCKED_BUCKET" --key contract.pdf --version-id "$VERSION"
+aws --endpoint-url "$RGW_ENDPOINT" s3api put-object-legal-hold --bucket "$LOCKED_BUCKET" --key contract.pdf \
+    --version-id "$VERSION" --legal-hold Status=ON
+```
+
+Lifecycle rules do not remove a locked version before its retention date. Add a rule for noncurrent versions, or the data
+stays after the lock ends.
+
+### What object lock does not protect
+
+- Administrators with access to the cluster. `radosgw-admin bucket rm --purge-objects` removes a bucket and all of its
+  objects (upstream `radosgw-admin` man page), and an administrator who can reach the pools can also remove data.
+- The loss of the cluster. Keep a second copy at another site, managed by other administrators.
+
+> **UNVERIFIED** — in a test lab on 19.2.3, `bucket rm --purge-objects` removed a bucket that held a `COMPLIANCE` version,
+> without a warning. This was not re-tested on 21.2.2. Test it on a scratch bucket before you rely on the retention rules
+> against administrators.
+
 ## Decision tree
 
 ```mermaid

@@ -79,6 +79,19 @@ ceph fs authorize cephfs client.webapp /app rw
 ceph auth get client.webapp
 ```
 
+The same caps again change nothing. With different caps, `get-or-create` fails and does not change the entity (lab run,
+19.2.3; the command was `ceph auth get-or-create client.vmhost mon 'profile rbd' osd 'profile rbd pool=vms' -o …`
+with a different `mon` cap on the existing entity):
+
+Lab output (19.2.3)
+
+```text
+Error EINVAL: key for client.vmhost exists but cap mon does not match
+```
+
+To choose the cipher for one key, add `--key-type aes256k` to `ceph auth get-or-create` (19.2.6, 20.2.4 or later). Check
+client support first, see [key rotation](key-rotation.md) and the [CephX key migration SOP](../sop/upgrades/cephx-key-migration.md).
+
 For a manually deployed object gateway (cephadm creates the gateway key itself):
 
 ```bash
@@ -114,6 +127,157 @@ values.
 - Check the audit channel for `auth` commands; see [audit and CVE tracking](audit-and-cve-tracking.md).
 - CVE-2026-50152: any entity with `mon allow r` could read the monitor config-key store on releases before
   19.2.6, 20.2.4 and 21.2.0. Treat `mon allow r` as sensitive until the cluster runs a fixed release.
+
+## Worked examples
+
+Each example was run on a 19.2.3 lab cluster, including the denied operation. The output blocks are captured from
+that run. The lab cluster is gone; the commands are the ones that produced the output.
+
+### Read-only monitoring
+
+```bash
+ceph auth get-or-create client.monitoring mon 'allow r' mgr 'allow r' \
+  -o /etc/ceph/ceph.client.monitoring.keyring
+ceph health --id monitoring
+ceph osd set noout --id monitoring
+```
+
+Lab output (19.2.3)
+
+```text
+HEALTH_OK
+Error EACCES: access denied
+```
+
+`ceph auth ls` and `ceph config-key ls` were denied too. Allowed: `status`, `osd df`, `config dump`. `config dump` can
+contain passwords that somebody stored in an option, so this key is still confidential.
+
+### Maintenance account for `noout` only
+
+For automation, allow only the commands it runs. This account can set and clear `noout` for host maintenance, and nothing else:
+
+```bash
+ceph auth get-or-create client.maintenance \
+  mon 'allow r, allow command "osd set" with key=noout, allow command "osd unset" with key=noout' \
+  -o /etc/ceph/ceph.client.maintenance.keyring
+ceph osd set noout --id maintenance
+ceph osd unset noout --id maintenance
+ceph osd set pause --id maintenance
+```
+
+Lab output (19.2.3)
+
+```text
+noout is set
+noout is unset
+Error EACCES: access denied
+```
+
+### RBD client for one pool
+
+With `profile rbd pool=vms`:
+
+```bash
+rbd ls vms --id vmhost
+rbd ls other --id vmhost
+```
+
+Lab output (19.2.3)
+
+```text
+clone1
+disk1
+rbd: listing images failed: (1) Operation not permitted
+```
+
+The pool capability covers **every** namespace in the pool. `client.vmhost` could also list `vms/tenant-a`.
+
+### RBD client for one namespace
+
+```bash
+rbd namespace create vms/tenant-a
+ceph auth get-or-create client.tenant-a \
+  mon 'profile rbd' \
+  osd 'profile rbd pool=vms namespace=tenant-a' \
+  mgr 'profile rbd pool=vms namespace=tenant-a' \
+  -o /etc/ceph/ceph.client.tenant-a.keyring
+rbd create --size 64M vms/tenant-a/vol3 --id tenant-a
+rbd create --size 64M vms/vol3 --id tenant-a
+```
+
+Lab output (19.2.3)
+
+```text
+rbd: create error: (1) Operation not permitted
+-1 librbd: Could not tell if vol3 already exists
+```
+
+The first create succeeds and prints nothing. The second, outside the namespace, is denied.
+
+### librados application in one namespace
+
+```bash
+ceph auth get-or-create client.app \
+  mon 'allow r' osd 'allow rw pool=raw namespace=app1' \
+  -o /etc/ceph/ceph.client.app.keyring
+```
+
+`rados -p raw -N app1 put …` works. A put to the default namespace fails:
+
+Lab output (19.2.3)
+
+```text
+error putting raw/o1: (1) Operation not permitted
+```
+
+### CephFS client for one directory
+
+Use `ceph fs authorize`. It writes the `mon`, `mds` and `osd` capabilities together:
+
+```bash
+umask 077
+ceph fs authorize cephfs client.webapp /web rw > /etc/ceph/ceph.client.webapp.keyring
+```
+
+In the lab, mounting `/` with this key was denied, mounting `/web` and writing there worked. **UNVERIFIED** — this result
+has no captured output in the handbook; repeat it on a test file system before you rely on it.
+
+Two limits:
+
+- The path limits metadata only. The OSD capability is `allow rw tag cephfs data=cephfs`, so a client that speaks RADOS
+  directly can read all file data in the data pools. For tenants who do not trust each other, use subvolumes with an
+  isolated namespace, or separate file systems. See [subvolumes and quotas](../storage/cephfs/subvolumes.md).
+- **Do not add a read-only path to a read-write client with a second `fs authorize`.** In the lab the second call replaced
+  the OSD capability with the one for the last path. Give all paths in one command:
+  `ceph fs authorize cephfs client.webapp2 /static r /web rw`.
+
+### Delete a user
+
+Deleting an entity cannot be undone unless you saved it. Clients that are connected keep working until their ticket
+expires, so a quiet hour after the deletion proves nothing. Check for users first: for RBD, `rbd status` on each image;
+for CephFS, `ceph tell mds.cephfs:0 client ls`; for monitors, `ceph tell mon.ceph-mon-01 sessions`.
+
+```bash
+CLIENT=client.app
+umask 077
+ceph auth get "$CLIENT" -o "/root/$CLIENT.deleted"
+```
+
+> **STOP — CONFIRM**
+> Name the application owner who agreed to the deletion. Confirm that the saved file is not empty.
+
+```bash
+ceph auth rm "$CLIENT"
+ceph auth get client.app
+```
+
+Lab output (19.2.3)
+
+```text
+Error ENOENT: failed to find client.app in keyring
+```
+
+To undo, run `ceph auth import -i` with the saved file. It restores the same key and capabilities.
 
 ## Admin keys
 

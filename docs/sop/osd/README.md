@@ -34,6 +34,7 @@ flowchart TD
 | [OSD memory](osd-memory.md): `osd_memory_target`, autotune | CAUTION | Set per-OSD memory |
 | [FileStore to BlueStore](filestore-to-bluestore.md) | CRITICAL | Convert or retire FileStore OSDs |
 | [Device health](device-health.md): SMART, life expectancy | SAFE | Read and act on drive health |
+| [CRUSH map verification](crush-verification.md): test a rule and estimate the movement before injecting | CAUTION | Check a CRUSH change offline first |
 
 Read [Replace a failed disk](replace-failed-disk.md) and [Device health](device-health.md) before any disk work. The
 runbooks for symptoms are in the [troubleshooting index](../../runbooks/README.md).

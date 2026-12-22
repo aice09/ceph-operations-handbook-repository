@@ -181,6 +181,25 @@ ceph osd unset norebalance
 `norebalance` stops rebalancing of misplaced data cluster-wide, so unset it as soon as the batch is ready. Flags are
 covered in [OSD flags and weights](osd-flags-and-weights.md).
 
+### Step 5 — Check the measured IOPS
+
+Each new OSD measures its IOPS once, at first start, and uses the result for its mClock scheduler. Implausible results are
+rejected and the default kept. Check the stored value:
+
+```bash
+ceph config dump | grep osd_mclock_max_capacity_iops
+```
+
+`Lab output (19.2.3)`: the message a new lab OSD printed at first start. The 21.2.2 source tree does not contain this message
+text, so the wording is from 19.2.3; the rejection rule is from the mClock reference:
+
+```text
+OSD bench result of 21055.999357 IOPS is not within the threshold limit range of 50.000000 IOPS and 500.000000 IOPS
+for osd.0. IOPS capacity is unchanged
+```
+
+> **UNVERIFIED** — the exact message text on Umbrella 21.2.2. Check `ceph log last` or the OSD log on a test cluster.
+
 ## 10. Expected output
 
 Illustrative output of `ceph osd tree` after adding one OSD to `ceph-osd-01`:

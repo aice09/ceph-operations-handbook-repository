@@ -28,6 +28,20 @@ ceph auth get client.app01 > /etc/ceph/ceph.client.app01.keyring
 chmod 600 /etc/ceph/ceph.client.app01.keyring
 ```
 
+To print the capabilities a client holds. The capture below is for `client.web`, which has a cap on `/web`:
+
+```bash
+ceph auth get client.web | grep caps
+```
+
+Lab output (19.2.3):
+
+```text
+        caps mds = "allow rw fsname=cephfs path=/web"
+        caps mon = "allow r fsname=cephfs"
+        caps osd = "allow rw tag cephfs data=cephfs"
+```
+
 The `/app01` path restricts the client to that directory. Use `/` to allow the whole file system. Keys are secrets:
 store them in a file readable only by root, and never paste them in a shell command line.
 

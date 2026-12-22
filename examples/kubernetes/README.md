@@ -22,6 +22,22 @@ replace each `REPLACE_WITH_…` value, and never commit a filled-in Secret.
 | `cosi/cephcosidriver.yaml` | [ceph-cosi-driver.md](../../docs/kubernetes/cosi/ceph-cosi-driver.md) | Rook `CephCOSIDriver` and the COSI user |
 | `cosi/bucketclass.yaml`, `bucketaccessclass.yaml` | [bucket-claims.md](../../docs/kubernetes/cosi/bucket-claims.md) | COSI classes |
 | `cosi/bucketclaim.yaml`, `bucketaccess.yaml` | bucket-claims.md | A bucket request and its credentials Secret |
+| `s3/rook-obc.yaml` | [object-storage-s3-cosi.md](../../docs/kubernetes/object-storage-s3-cosi.md) | Rook StorageClass and ObjectBucketClaim (Rook only, not COSI) |
+| `s3/bucket-access.yaml` | object-storage-s3-cosi.md | Manual ConfigMap and Secret for one RGW bucket; do not apply with `rook-obc.yaml` |
+| `s3/validate-job.yaml` | object-storage-s3-cosi.md | Job that writes, reads back and deletes a test object through RGW |
+| `workloads/namespace.yaml` | [workloads.md](../../docs/kubernetes/ceph-csi/workloads.md) | Namespace `storage-demo` with baseline Pod Security |
+| `workloads/statefulset-rbd.yaml` | workloads.md | StatefulSet with one RWO RBD volume per replica, headless Service |
+| `workloads/postgresql-rbd.yaml` | workloads.md | Single-instance PostgreSQL on RBD (RWOP claim) |
+| `workloads/ml-training-cephfs.yaml` | workloads.md | CephFS datasets from a snapshot, indexed training Job, RWX model server |
+| `workloads/backup-restore-jobs.yaml` | [operations.md](../../docs/kubernetes/ceph-csi/operations.md) | Nightly `pg_dump` to RGW S3 as a CronJob, and a suspended restore Job into a new database |
+| `ceph-csi/snapshots/rbd-group-snapshot.yaml` | [snapshots-and-clones.md](../../docs/kubernetes/ceph-csi/snapshots-and-clones.md) | RBD VolumeGroupSnapshotClass and a crash-consistent group snapshot (feature must be enabled) |
+| `ceph-csi/snapshots/cephfs-snapshot-restore.yaml` | snapshots-and-clones.md | CephFS restore from a snapshot: writable clone and shallow read-only view |
+| `ceph-csi/rbd/volumeattributesclass.yaml` | [advanced.md](../../docs/kubernetes/ceph-csi/advanced.md) | krbd QoS limits through VolumeAttributesClass (Alpha) |
+| `ceph-csi/rbd/storageclass-topology.yaml` | [storageclasses.md](../../docs/kubernetes/ceph-csi/storageclasses.md) | RBD StorageClass with one pool per zone (topology-constrained pools) |
+| `ceph-csi/rbd/static-pv.yaml` | advanced.md | PV and PVC for an existing RBD image (`staticVolume`) |
+| `ceph-csi/rbd/block-rwop.yaml` | workloads.md | Raw block PVC with ReadWriteOncePod and a pod that uses it |
+| `ceph-csi/cephfs/static-pv.yaml` | advanced.md | PV and PVC for an existing CephFS subvolume (`rootPath`) |
+| `ceph-csi/cephfs/shared-app.yaml` | workloads.md | RWX content volume: writer CronJob and three readers |
 
 ## Checks
 

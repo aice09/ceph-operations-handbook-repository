@@ -53,11 +53,44 @@ ceph orch ps --daemon-type osd | grep "osd.$OSD_ID "
 ceph orch host ls
 ```
 
+`Lab output (19.2.3)`: `ceph health detail` with one OSD down in the lab:
+
+```text
+HEALTH_WARN 1 osds down; Degraded data redundancy: 261/783 objects degraded (33.333%), 38 pgs degraded
+[WRN] OSD_DOWN: 1 osds down
+    osd.2 (root=default,host=vm) is down
+    pgs:     38 active+undersized+degraded
+             23 active+undersized
+```
+
 Read the daemon's log from its host (cephadm), and the kernel log for device errors:
 
 ```bash
 cephadm logs --name osd.$OSD_ID
 dmesg -T | tail -n 100
+```
+
+The cluster log says how the OSD went. Read it with `ceph log last 100`. These lines mean different things:
+
+`Lab output (19.2.3)`:
+
+```text
+osd.2 marked itself down and dead                 <- clean stop: somebody or systemd stopped it
+osd.1 reported immediately failed by osd.0        <- process died, its port refuses connections
+osd.1 reported failed by osd.2                    <- port open but silent: hung disk, frozen host, or network
+```
+
+The daemon's own log tells a key problem from a disk problem. `Lab output (19.2.3)`, two failure types:
+
+```text
+# cephx key deleted from the cluster: nothing wrong with the disk
+monclient(hunting): handle_auth_bad_method server allowed_methods [2] but i only support [2]
+failed to fetch mon config (--no-mon-config to skip)
+
+# first megabytes of the DB device overwritten: storage problem
+bluestore(.../osd.3) _open_db failed to prepare db environment:
+osd.3 0 OSD:init: unable to mount object store
+ ** ERROR: osd init failed: (5) Input/output error
 ```
 
 Check the device behind the OSD (see [device health](../sop/osd/device-health.md)):

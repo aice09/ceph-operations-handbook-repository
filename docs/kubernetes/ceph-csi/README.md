@@ -20,6 +20,10 @@ Upstream ceph-csi v3.18.2 for RBD and CephFS. Start with [architecture](architec
 | [ceph-preparation.md](ceph-preparation.md) | Before the first install: pools, subvolume group, CephX users. |
 | [install-rbd.md](install-rbd.md) | Installing the RBD driver with Helm. |
 | [install-cephfs.md](install-cephfs.md) | Installing the CephFS driver with Helm. |
+| [install-manifests.md](install-manifests.md) | Installing the drivers from the upstream manifests instead of Helm. |
+| [external-cluster.md](external-cluster.md) | Connecting Kubernetes to a Ceph cluster it does not run. |
+| [advanced.md](advanced.md) | Group snapshots, csi-addons, topology, QoS, mirroring and other optional features. |
+| [operations.md](operations.md) | Daily checks, monitoring, node maintenance, reclaiming space. |
 | [storageclasses.md](storageclasses.md) | Writing or auditing StorageClass parameters. |
 | [snapshots-and-clones.md](snapshots-and-clones.md) | Snapshots, restores and clones. |
 | [volume-expansion.md](volume-expansion.md) | Growing a PVC. |

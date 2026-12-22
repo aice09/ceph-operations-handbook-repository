@@ -33,16 +33,23 @@ For problems that are already happening, use the [runbooks](../runbooks/README.m
 | [Install cephadm in an isolated (airgapped) environment](installation/offline-registry-install.md) | sop | CAUTION |
 | [Package-based install (non-cephadm hosts)](installation/package-based-install.md) | sop | CAUTION |
 | [Plan hardware, network and operating system](installation/planning-and-hardware.md) | sop | SAFE |
+| [Post-installation validation](installation/post-install-validation.md) | sop | CAUTION |
 
 ## Lifecycle and maintenance
 
 | Page | Type | Class |
 |---|---|---|
 | [Certificate renewal (cephadm certmgr, dashboard, RGW)](lifecycle/certificate-renewal.md) | sop | CAUTION |
+| [Shut down the whole cluster](lifecycle/cluster-shutdown.md) | sop | CRITICAL |
+| [Start the whole cluster](lifecycle/cluster-startup.md) | sop | CAUTION |
 | [Central configuration changes](lifecycle/configuration-changes.md) | sop | CAUTION |
 | [Daily and weekly operational checks](lifecycle/daily-weekly-checks.md) | sop | SAFE |
 | [Host maintenance mode](lifecycle/host-maintenance-mode.md) | sop | CAUTION |
+| [MDS maintenance](lifecycle/mds-maintenance.md) | sop | CAUTION |
+| [Recover after a network failure](lifecycle/network-failure-recovery.md) | sop | CAUTION |
+| [Recover after a power failure](lifecycle/power-failure-recovery.md) | sop | CAUTION |
 | [Restart Ceph daemons](lifecycle/restart-daemons.md) | sop | CAUTION |
+| [RGW maintenance](lifecycle/rgw-maintenance.md) | sop | CAUTION |
 | [Rolling reboot of cluster hosts](lifecycle/rolling-reboot.md) | sop | CAUTION |
 | [Scale out: add hosts and OSDs](lifecycle/scale-out.md) | sop | CAUTION |
 
@@ -52,6 +59,7 @@ For problems that are already happening, use the [runbooks](../runbooks/README.m
 |---|---|---|
 | [Add OSDs](osd/add-osd.md) | sop | CAUTION |
 | [BlueStore DB and WAL: sizing, spillover and migration](osd/bluestore-db-wal.md) | sop | CRITICAL |
+| [CRUSH map verification](osd/crush-verification.md) | sop | CAUTION |
 | [Device health and SMART](osd/device-health.md) | sop | CAUTION |
 | [Convert FileStore OSDs to BlueStore](osd/filestore-to-bluestore.md) | sop | CRITICAL |
 | [OSD flags, weights and upmap](osd/osd-flags-and-weights.md) | sop | CAUTION |
@@ -77,9 +85,12 @@ For problems that are already happening, use the [runbooks](../runbooks/README.m
 | [Purge a cluster](removal/purge-cluster.md) | sop | CRITICAL |
 | [Remove a CephFS file system](removal/remove-cephfs.md) | sop | CRITICAL |
 | [Remove a host](removal/remove-host.md) | sop | CRITICAL |
+| [Remove package-based (legacy) Ceph](removal/remove-legacy-ceph.md) | sop | CRITICAL |
 | [Remove a manager or service](removal/remove-manager-or-service.md) | sop | CAUTION |
+| [Remove an MDS](removal/remove-mds.md) | sop | CAUTION |
 | [Remove a monitor](removal/remove-monitor.md) | sop | CRITICAL |
 | [Remove an OSD](removal/remove-osd.md) | sop | CRITICAL |
 | [Remove a pool](removal/remove-pool.md) | sop | CRITICAL |
 | [Remove an RBD image](removal/remove-rbd-image.md) | sop | CRITICAL |
 | [Remove RGW daemons, users, buckets or zones](removal/remove-rgw.md) | sop | CRITICAL |
+| [Uninstall Ceph from a cephadm host](removal/uninstall-host.md) | sop | CRITICAL |

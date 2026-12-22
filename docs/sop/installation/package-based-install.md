@@ -119,6 +119,12 @@ quorum before starting the next.
 
 ## 10. Expected output
 
+Lab output (19.2.3), after the third monitor, shortened:
+
+```text
+e3: 3 mons at {ceph-mon-01=[v2:…,v1:…],ceph-mon-02=[…],ceph-mon-03=[…]} … leader 0 ceph-mon-01, quorum 0,1,2 ceph-mon-01,ceph-mon-02,ceph-mon-03
+```
+
 Illustrative output of `ceph versions` after all daemons run the same release. Values are made up.
 
 ```json

@@ -18,6 +18,7 @@ Interfaces for automating and observing a cluster. Pick the page for the interfa
 | [S3 API](s3-api.md) | RGW S3 endpoint | Object clients and the feature support table |
 | [Prometheus metrics](prometheus-metrics-api.md) | mgr `prometheus` module, ceph-exporter | Scraping metrics |
 | [librados bindings](librados-bindings.md) | librados C, C++, Python | Writing a client against RADOS directly |
+| [Automation examples](automation-examples.md) | Dashboard client and S3 smoke test in `examples/api` | Reporting, and checking a gateway after a change |
 
 Runnable examples that read credentials from environment variables are in [examples/api](../../examples/api/README.md).
 

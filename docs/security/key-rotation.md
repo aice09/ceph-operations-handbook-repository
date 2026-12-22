@@ -65,6 +65,13 @@ ceph auth rotate "$ENTITY" > "/root/$ENTITY.new.keyring"   # the old key is inva
 # then start the client and check it authenticates
 ```
 
+A client that still holds the old key fails like this (lab run, 19.2.3):
+
+```text
+-1 monclient(hunting): handle_auth_bad_method server allowed_methods [2] but i only support [2,1]
+failed to fetch mon config (--no-mon-config to skip)
+```
+
 Store the new keyring in the secret store used by the client. Do not leave a copy in shell history, a ticket or a
 Kubernetes manifest. After the switch, read the client's own log for authentication errors and confirm it still works.
 
@@ -83,9 +90,26 @@ If the deployment fails part way, run `ceph auth clear-pending "$ENTITY"`. The a
 
 Do not commit a pending key while any copy still uses the old one.
 
-**UNVERIFIED** — the exact behaviour of the old key during the window between `get-or-create-pending` and
-`commit-pending` (whether both keys are accepted) is not stated in the 21.2.2 docs in this snapshot. Test it on a
-non-production entity before relying on it.
+In a 19.2.3 lab run, `auth get` showed both keys after `get-or-create-pending` (the sed hides the key material):
+
+```bash
+ceph auth get client.app | sed -E 's/= [A-Za-z0-9+/]+=*$/= HIDDEN/'
+```
+
+Lab output (19.2.3), key material replaced
+
+```text
+[client.app]
+	key = REPLACE_WITH_KEY
+	pending key = REPLACE_WITH_KEY
+	caps mon = "allow r"
+	caps osd = "allow rw pool=raw namespace=app1"
+```
+
+The same lab run showed that the monitors accept both keys until a client authenticates with the pending one. Then they
+commit it, and the old key stops working, within seconds of the first use. So deploy the pending key to every copy of the
+keyring before any client restarts. Only 19.2.3 was tested this way; **UNVERIFIED** for 21.2.2, whose docs in this snapshot
+do not state the window. Test it on a non-production entity first.
 
 ## Daemon keys during upgrades (cephadm)
 

@@ -109,6 +109,60 @@ curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.ceph.api.
 
 The `/api/health/minimal` schema in the 21.2.2 OpenAPI file includes top-level objects such as `client_perf`, `df` and `fs_map`. Read the full schema with `grep -n "/api/health/minimal" -A80 src/pybind/mgr/dashboard/openapi.yaml` before writing a parser.
 
+## Selected endpoints and their versions (21.2.2)
+
+Each row was checked against `openapi.yaml` in the 21.2.2 tree: the path and method exist, and the version is one of the
+media types that the operation's responses declare. The version is part of the `Accept` header, for example
+`application/vnd.ceph.api.v1.1+json` for `GET /api/osd`. Use the version from this table, not the default `v1.0`, when
+the table gives another one.
+
+| Method and path | Version | Notes from the specification |
+|---|---|---|
+| `GET /api/health/minimal` | 1.0 | |
+| `GET /api/health/full` | 1.0 | Large response; do not poll it |
+| `GET /api/health/snapshot` | 1.0 | |
+| `GET /api/health/get_cluster_capacity` | 1.0 | |
+| `GET /api/health/get_cluster_fsid` | 1.0 | |
+| `GET /api/summary` | 1.0 | |
+| `GET /api/monitor` | 1.0 | |
+| `GET /api/osd` | 1.1 | |
+| `GET /api/osd/{svc_id}` | 1.0 | |
+| `GET /api/osd/flags`, `PUT /api/osd/flags` | 1.0 | `PUT` replaces the flag list |
+| `GET /api/osd/safe_to_destroy` | 1.0 | |
+| `PUT /api/osd/{svc_id}/mark` | 1.0 | Mark an OSD `in`, `out`, `down` or `lost` |
+| `POST /api/osd/{svc_id}/scrub` | 1.0 | |
+| `POST /api/osd`, `DELETE /api/osd/{svc_id}` | 1.0 | Creates or removes OSDs; use the OSD SOPs instead |
+| `GET /api/pool`, `GET /api/pool/{pool_name}` | 1.0 | |
+| `POST /api/pool` | 1.0 | The specification names only the `pool` property of the body |
+| `PUT /api/pool/{pool_name}`, `DELETE /api/pool/{pool_name}` | 1.0 | |
+| `GET /api/crush_rule` | 2.0 | |
+| `GET /api/erasure_code_profile` | 1.0 | |
+| `GET /api/block/image` | 2.0 | |
+| `GET /api/block/image/{image_spec}` | 1.0 | |
+| `POST /api/block/image` | 1.0 | Required body fields: `name`, `pool_name`, `size` |
+| `PUT /api/block/image/{image_spec}` | 1.0 | |
+| `POST /api/block/image/{image_spec}/snap` | 1.0 | |
+| `POST /api/block/image/{image_spec}/move_trash` | 1.0 | |
+| `DELETE /api/block/image/{image_spec}` | 1.0 | |
+| `GET /api/cephfs`, `GET /api/cephfs/{fs_id}`, `GET /api/cephfs/{fs_id}/clients` | 1.0 | |
+| `POST /api/cephfs` | 1.0 | |
+| `GET`, `POST /api/cephfs/subvolume`, `PUT`, `DELETE /api/cephfs/subvolume/{vol_name}` | 1.0 | `DELETE` takes `subvol_name`, `group_name` and `retain_snapshots` as query parameters |
+| `GET`, `POST /api/rgw/user` | 1.0 | |
+| `GET /api/rgw/bucket` | 1.1 | |
+| `GET /api/host` | 1.3 | |
+| `GET /api/host/{hostname}` | 1.2 | |
+| `GET /api/service` | 2.0 | |
+| `GET /api/task` | 1.0 | |
+| `GET /api/cluster_conf` | 1.0 | |
+| `GET /api/user` | 1.0 | |
+
+> **UNVERIFIED** — the specification does not say whether `DELETE /api/block/image/{image_spec}` also removes the image's
+> snapshots, and how the server handles protected snapshots. Test on a scratch image before you automate image deletion.
+> Use `move_trash` in automation, which keeps the image for a delay.
+
+The release-to-release changes in the operation count (for example 314, 415 and 423 operations in 19.2.8, 20.2.6 and
+21.2.2) were not re-counted for this page. The 19.2.8 and 20.2.6 specifications are not in the source set used here.
+
 ## Writes
 
 Methods `POST`, `PUT` and `DELETE` change state. Before you automate a write:

@@ -66,16 +66,18 @@ In `query`, `might_have_unfound` lists the OSDs that might hold a copy. Each has
 - `osd is down`: the OSD might have the copy. Find it.
 - `not queried (yet)`: wait.
 
-Illustrative output of the relevant fields:
+`Lab output (19.2.3)`: `ceph tell $PGID list_unfound` on a lab PG with three unfound objects, abridged:
 
-```json
-{
-  "num_unfound": 1,
-  "state": "NotRecovering",
-  "might_have_unfound": [
-    {"osd": "2(4)", "status": "osd is down"}
-  ]
-}
+```text
+[WRN] OBJECT_UNFOUND: 3/271 objects unfound (1.107%)
+    pg 9.0 has 3 unfound objects
+
+            "oid": { "oid": "o1", ... },
+            "need": "96'4",          <- the version we know exists
+            "have": "92'1",          <- the version that running OSDs have
+    "might_have_unfound": [
+        { "osd": "0", "status": "osd is down" }
+    ],
 ```
 
 Find the down OSD and check its host and disk:
@@ -115,6 +117,17 @@ Run only when the STOP block at the top is complete. Choose the option the owner
 
 ```bash
 ceph pg $PGID mark_unfound_lost revert
+```
+
+`Lab output (19.2.3)`: `revert` refuses while a possible source is unchecked. After the OSD was declared lost, it was accepted:
+
+```text
+$ ceph pg 9.0 mark_unfound_lost revert
+Error EINVAL: pg has 3 unfound objects but we haven't probed all sources, not marking lost
+$ ceph osd lost 0 --yes-i-really-mean-it
+marked osd lost in epoch 105
+$ ceph pg 9.0 mark_unfound_lost revert
+pg has 3 objects unfound and apparently lost marking
 ```
 
 or

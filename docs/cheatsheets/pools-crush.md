@@ -57,6 +57,37 @@ ceph osd pool set "$POOL" nodelete 1
 `ceph osd pool set $POOL size N` changes the number of replicas; the cluster copies data to reach the new size.
 Going below 2 removes redundancy. Use the [danger commands](danger-commands.md) table before changing `size` to 1.
 
+### Lab output: a new pool
+
+```bash
+POOL=vms
+ceph osd pool create "$POOL"
+ceph osd pool application enable "$POOL" rbd
+ceph osd pool get "$POOL" all
+ceph osd pool autoscale-status
+```
+
+Lab output (19.2.3), first lines of `get all`
+
+```text
+size: 3
+min_size: 2
+pg_num: 32
+pgp_num: 32
+crush_rule: replicated_rule
+```
+
+If a new pool would give the OSDs too many PGs, the monitor refuses it. The command that produced this message was not
+kept; the values show a pool with `pg_num` 32 and `size` 3 on three OSDs:
+
+Lab output (19.2.3)
+
+```text
+Error ERANGE:  pg_num 32 size 3 for this pool would result in 276 cumulative PGs per OSD (828 total PG replicas on 3 'in' root OSDs by crush rule) which exceeds the mon_max_pg_per_osd value of 250
+```
+
+The limit is `mon_max_pg_per_osd`. Its default is 250 in the 19.2.8 and 20.2.6 sources and 500 in the 21.2.2 source (`src/common/options/global.yaml.in`), which is why the lab message above shows 250. Check the value on your cluster with `ceph config get mon mon_max_pg_per_osd`.
+
 ## CRUSH map and rules
 
 | Command | What it does | Class |
@@ -85,6 +116,57 @@ ceph osd pool set rbd-prod crush_rule replicated-hdd
 ```
 
 Setting `crush_rule` moves every PG of the pool to the new placement. Schedule it like any data move.
+
+Lab output (19.2.3), the shadow trees of device classes and the rules
+
+```bash
+ceph osd crush tree --show-shadow
+ceph osd crush rule ls
+```
+
+```text
+ID  CLASS  WEIGHT   TYPE NAME
+-2    hdd  0.02939  root default~hdd
+-4    hdd  0.02939      host vm~hdd
+ 0    hdd  0.00980          osd.0
+ 1    hdd  0.00980          osd.1
+ 2    hdd  0.00980          osd.2
+-1         0.02939  root default
+-3         0.02939      host vm
+ 0    hdd  0.00980          osd.0
+ 1    hdd  0.00980          osd.1
+ 2    hdd  0.00980          osd.2
+```
+
+Test a compiled map before you load it. `crushtool` shows where objects would land, without touching the cluster:
+
+```bash
+crushtool -i crush.new --test --show-utilization --rule 0 --num-rep 3 --min-x 0 --max-x 1023
+```
+
+Lab output (19.2.3), `--show-utilization`
+
+```text
+rule 0 (replicated_rule), x = 0..1023, numrep = 3..3
+rule 0 (replicated_rule) num_rep 3 result size == 3:	1024/1024
+  device 0:		 stored : 1024	 expected : 1024
+  device 1:		 stored : 1024	 expected : 1024
+  device 2:		 stored : 1024	 expected : 1024
+```
+
+Any line from `--show-bad-mappings` means that CRUSH cannot find enough OSDs, and PGs would stay undersized. Asking for four
+copies on three OSDs shows it:
+
+```bash
+crushtool -i crush.new --test --show-bad-mappings --rule 0 --num-rep 4 --min-x 0 --max-x 1023
+```
+
+Lab output (19.2.3)
+
+```text
+bad mapping rule 0 x 0 num_rep 4 result [0,2,1]
+bad mapping rule 0 x 1 num_rep 4 result [0,2,1]
+```
 
 ## Erasure-code profiles
 

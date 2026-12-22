@@ -92,6 +92,17 @@ vol-app01:
 `up+replaying` on the secondary means it is healthy. `up+stopped` or a growing `entries_behind_primary` needs
 investigation before any failover.
 
+Without a running `rbd-mirror` daemon, the same commands report a warning. Captured output from a lab with no daemon:
+
+Lab output (19.2.3):
+
+```text
+health: WARNING
+daemon health: UNKNOWN
+image health: WARNING
+  state:       down+unknown
+```
+
 ## Failover and failback (planned)
 
 Planned failover is a sequence, not a single command:

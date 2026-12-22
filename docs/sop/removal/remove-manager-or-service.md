@@ -140,6 +140,19 @@ Both commands must return no entries for the service.
 
 ## 10. Expected output
 
+Lab output (19.2.3), two MGRs, `x` active:
+
+```text
+$ ceph mgr fail
+$ ceph mgr stat
+{
+    "epoch": 15,
+    "available": true,
+    "active_name": "y",
+    "num_standby": 0
+}
+```
+
 ```text
 Illustrative output of ceph orch rm rgw.myrgw
 Removed service rgw.myrgw

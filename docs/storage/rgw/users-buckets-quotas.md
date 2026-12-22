@@ -93,6 +93,19 @@ radosgw-admin bucket suspend --bucket=$BUCKET
 radosgw-admin bucket unsuspend --bucket=$BUCKET
 ```
 
+Captured output of `radosgw-admin bucket stats --bucket=logs`, trimmed:
+
+Lab output (19.2.3), trimmed:
+
+```text
+    "bucket": "logs",
+    "versioning": "off",
+    "num_shards": 11,
+    "object_lock_enabled": false,
+    "owner": "app01",
+    "usage": {"rgw.main": {"size": 1, "size_actual": 4096, "num_objects": 1}}
+```
+
 `bucket suspend` stops access to the bucket without deleting data; it is reversible. `bucket limit check` shows sharding stats for buckets; its option for listing only buckets nearing or over the per-shard object limit is described in the `radosgw-admin` man page. Resharding is covered in [dynamic resharding](https://docs.ceph.com/en/umbrella/radosgw/dynamicresharding/).
 
 Ownership can change with `bucket chown`; check the owner's quota before moving a large bucket.

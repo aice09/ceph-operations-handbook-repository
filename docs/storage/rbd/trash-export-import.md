@@ -56,6 +56,14 @@ rbd trash rm $POOL/$IMAGE_ID            # one image
 rbd trash purge $POOL                  # every expired image in the pool
 ```
 
+Before the deferment time has passed, `rbd trash rm` without `--force` stops with:
+
+Lab output (19.2.3):
+
+```text
+Deferment time has not expired, please use --force if you really want to remove the image
+```
+
 ## Export and import
 
 `rbd export` writes an image or snapshot to a file. A snapshot export is a consistent point-in-time copy. Export to a
@@ -86,11 +94,19 @@ rbd export-diff --from-snap snap1 $POOL/$IMAGE@snap2 /backup/$IMAGE-snap1-to-sna
 rbd import-diff /backup/$IMAGE-snap1-to-snap2.diff $POOL/$IMAGE-restored
 ```
 
+Running `import-diff` again, when its end snapshot already exists, stops with:
+
+Lab output (19.2.3):
+
+```text
+end snapshot 's2' already exists, aborting
+```
+
 `import-diff` expects the `--from-snap` snapshot to exist on the target. A chain with a missing link cannot be applied.
 Keep the diffs and their order together, and test a restore on a scratch pool at least once.
 
-> **UNVERIFIED** — whether `import-diff` in 21.2.2 creates the `snap2` snapshot on the target by itself, or only applies
-> the data. Check on a scratch image with `rbd snap ls` after the first import.
+`import-diff` creates the end snapshot on the target after it applies the data (`src/tools/rbd/action/Import.cc` in the
+21.2.2 source). Check with `rbd snap ls` on a scratch image after the first import.
 
 ## Decision tree
 

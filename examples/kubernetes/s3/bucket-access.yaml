@@ -1,0 +1,19 @@
+# Manual bucket access (no Rook OBC). Checked against src/rook/Documentation/Storage-Configuration/Object-Storage-RGW/ceph-object-bucket-claim.md (Secret keys AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY). Do not apply with rook-obc.yaml: both create a ConfigMap and Secret named orders-backup. AWS_DEFAULT_REGION is an AWS CLI variable, not in src/: UNVERIFIED.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-backup
+  namespace: storage-demo
+data:
+  S3_ENDPOINT: https://s3.example.com
+  BUCKET_NAME: orders-backup
+  AWS_DEFAULT_REGION: us-east-1
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orders-backup
+  namespace: storage-demo
+stringData:
+  AWS_ACCESS_KEY_ID: REPLACE_WITH_ACCESS_KEY
+  AWS_SECRET_ACCESS_KEY: REPLACE_WITH_SECRET_KEY

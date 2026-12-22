@@ -159,6 +159,17 @@ For each OSD of the offline host, cephadm runs `osd purge-actual` and then `osd 
 drained first. This is the data-loss path. The `--offline` flag is refused for a host that is online, and it requires
 `--force`.
 
+A captured run on a disposable 19.2.3 cluster shows the CRUSH guard. A bucket that still holds OSDs is refused, and an empty one is removed:
+
+Lab output (19.2.3):
+
+```text
+$ ceph osd crush rm vm
+Error ENOTEMPTY: (39) Directory not empty
+$ ceph osd crush rm oldhost
+removed item id -5 name 'oldhost' from crush map
+```
+
 After the offline removal, update every service spec that still names the host.
 
 ### Step 5 — Clean up the host

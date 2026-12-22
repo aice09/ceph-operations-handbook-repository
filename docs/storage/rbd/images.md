@@ -55,6 +55,21 @@ rbd feature enable $POOL/$IMAGE-journal journaling
 rbd feature disable $POOL/$IMAGE object-map
 ```
 
+Captured with `rbd info rbd-prod/vm-01` on a 2 GiB image:
+
+Lab output (19.2.3):
+
+```text
+rbd image 'vm-01':
+        size 2 GiB in 512 objects
+        order 22 (4 MiB objects)
+        snapshot_count: 0
+        format: 2
+        features: layering, exclusive-lock, object-map, fast-diff, deep-flatten
+        op_features:
+        flags:
+```
+
 `rbd feature enable` on `journaling` requires `exclusive-lock` to be on first. Disabling `object-map` or `fast-diff`
 makes `rbd du` and `rbd diff` slower until the feature is re-enabled and `rbd object-map rebuild` has run.
 
@@ -67,6 +82,18 @@ rbd resize --size 200G $POOL/$IMAGE
 ```
 
 Shrinking needs an explicit flag and loses data above the new size.
+
+Without `--allow-shrink`, the resize is refused, and the image is not changed. Captured output for `rbd resize --size 80G $POOL/$IMAGE`:
+
+```bash
+rbd resize --size 80G $POOL/$IMAGE
+```
+
+Lab output (19.2.3):
+
+```text
+rbd: shrinking an image is only allowed with the --allow-shrink flag
+```
 
 > **STOP — CONFIRM**
 >

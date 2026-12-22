@@ -16,6 +16,7 @@ driver is the Ceph COSI driver that Rook starts; the handbook does not cover run
 |---|---|
 | [ceph-cosi-driver.md](ceph-cosi-driver.md) | Enabling the driver, its user and its privileges. |
 | [bucket-claims.md](bucket-claims.md) | Creating classes, claims and access secrets. |
+| [../object-storage-s3-cosi.md](../object-storage-s3-cosi.md) | Choosing between an RGW user, a Rook claim and COSI for an application. |
 
 Related: [RGW users, buckets and quotas](../../storage/rgw/users-buckets-quotas.md) and
 [S3 API](../../api/s3-api.md).

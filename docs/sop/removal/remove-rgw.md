@@ -152,6 +152,28 @@ Pools of the zone are removed with [remove a pool](remove-pool.md) as a separate
 
 ## 10. Expected output
 
+Lab output (19.2.3), real two-zone realm in one cluster:
+
+```text
+$ radosgw-admin sync status --rgw-zone=us-west
+      data sync source: 4fc05f2e-bf66-436e-96a9-8586371aaf8d (us-east)
+                        syncing
+                        full sync: 0/128 shards
+                        incremental sync: 128/128 shards
+                        data is caught up with source
+$ radosgw-admin zone delete --rgw-zone=us-west
+$ radosgw-admin zone list
+{
+    "default_info": "4fc05f2e-bf66-436e-96a9-8586371aaf8d",
+    "zones": [
+        "us-east",
+        "default"
+    ]
+}
+$ ceph osd pool rm us-west.rgw.buckets.data us-west.rgw.buckets.data --yes-i-really-really-mean-it
+pool 'us-west.rgw.buckets.data' removed
+```
+
 ```text
 Illustrative output of radosgw-admin bucket rm --bucket=old-logs --purge-objects
 (no output on success; the command returns 0)

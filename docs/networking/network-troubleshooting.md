@@ -125,6 +125,43 @@ plan says should work means at least one hop on the path has a smaller MTU than 
 
 Check the firewall for the port set: [ports and firewall](ports-and-firewall.md).
 
+### Heartbeat times between OSDs
+
+Each OSD measures heartbeat times to its peers on the front (public) and back (cluster) networks. Ask one OSD for its
+view, with `0` to list every peer, not only the slow ones:
+
+```bash
+ceph tell osd.0 dump_osd_network 0 | head -25
+ceph tell mgr dump_osd_network
+```
+
+Lab output (19.2.3), shortened
+
+```text
+{
+    "threshold": 0,
+    "entries": [
+        {
+            "last update": "Tue Dec 22 18:02:21 2026",
+            "stale": false,
+            "from osd": 2,
+            "to osd": 0,
+            "interface": "front",
+            "average": { "1min": 0.516, "5min": 0.856, "15min": 1.156 },
+            ...
+```
+
+Look for what the slow pairs share: one `from osd` host, one rack, or one `interface`. Then map an OSD to its host and
+addresses:
+
+```bash
+OSD=0
+ceph osd find "$OSD"
+ceph osd metadata "$OSD" | grep -E 'hostname|front_addr|back_addr|front_iface|back_iface'
+```
+
+If all slow pairs share one host, look at that host. If only `back` is slow, look at the cluster network.
+
 ## 11. Diagnosis: messenger
 
 The connection modes are read at daemon start. A mismatch shows up as refused or closed connections between two daemon

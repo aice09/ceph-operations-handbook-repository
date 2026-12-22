@@ -1,0 +1,87 @@
+# RWX: three web replicas on different nodes read what a writer CronJob publishes. Uses csi-cephfs-sc (ceph-csi/cephfs/storageclass.yaml). Pod and CronJob fields are Kubernetes core API (not in src/). nginx and busybox image tags: UNVERIFIED (not in src/).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-content
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shared-web
+  namespace: storage-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: shared-web}
+  template:
+    metadata:
+      labels: {app: shared-web}
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: shared-web}
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.28.0
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            tcpSocket: {port: 80}
+          volumeMounts:
+            - name: content
+              mountPath: /usr/share/nginx/html
+              readOnly: true
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: content
+          persistentVolumeClaim:
+            claimName: shared-content
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: shared-publish
+  namespace: storage-demo
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: publish
+              image: docker.io/library/busybox:1.37.0
+              # write to a temporary name, then rename: readers never see a half-written file
+              command:
+                - sh
+                - -ec
+                - |
+                  echo "published $(date -u) by $(hostname)" > /content/.index.html.tmp
+                  chmod 0644 /content/.index.html.tmp
+                  mv /content/.index.html.tmp /content/index.html
+              volumeMounts:
+                - name: content
+                  mountPath: /content
+              resources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {memory: 32Mi}
+          volumes:
+            - name: content
+              persistentVolumeClaim:
+                claimName: shared-content

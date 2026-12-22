@@ -36,6 +36,10 @@ flowchart TD
 | 5 | [Offline registry install](offline-registry-install.md): airgapped images and bootstrap | CAUTION |
 | 6 | [Package-based install](package-based-install.md): non-cephadm hosts | CAUTION |
 | 7 | [Adopt a legacy cluster](adopt-legacy-cluster.md): convert to cephadm in place | CRITICAL |
+| 8 | [Hardware sizing](hardware-sizing.md): memory per OSD, capacity, drives, example hosts | SAFE |
+| 9 | [Deployment scenarios](scenarios.md): one, three, five, rack and dedicated-role service specifications | CAUTION |
+| 10 | [Hyperconverged, external and Kubernetes-hosted](external-and-hyperconverged.md): layouts and Rook external mode | CAUTION |
+| 11 | [Post-installation validation](post-install-validation.md): state, data path, performance, failure tests | CAUTION |
 
 Networks for any of these are in [networking](../../networking/README.md). Upgrades after installation are in
 [upgrades](../upgrades/README.md). Removing hosts and the cluster is in [removal](../removal/README.md).

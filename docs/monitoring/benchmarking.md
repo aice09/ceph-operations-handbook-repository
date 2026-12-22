@@ -34,6 +34,37 @@ rados -p REPLACE_WITH_TEST_POOL ls | head
 **STOP — CONFIRM** — before you create a pool, confirm with the owner that the name and placement are approved. Pool
 deletion needs `mon_allow_pool_delete` and is covered in [danger commands](../cheatsheets/danger-commands.md).
 
+## OSD bench (one device)
+
+`ceph tell osd.N bench` writes a fixed amount of data to one OSD, so you can compare devices of the same model. It writes to
+the OSD's store, so run it only on an OSD that you can afford to load, or before the OSD holds data.
+
+```bash
+OSD_ID=0
+ceph tell "osd.$OSD_ID" bench 104857600 4194304
+```
+
+Lab output (19.2.3), 100 MiB in 4 MiB blocks
+
+```json
+{
+    "bytes_written": 104857600,
+    "blocksize": 4194304,
+    "elapsed_sec": 0.166205029,
+    "bytes_per_sec": 630893064.01191986,
+    "iops": 150.41662788675305
+}
+```
+
+Compare all OSDs of the same model. The absolute value matters less than the one that differs.
+
+The scheduler uses a capacity value that each OSD measures at its first start. A wrong value limits the OSD for good:
+
+```bash
+ceph config dump | grep osd_mclock_max_capacity_iops
+ceph config show osd.0 osd_mclock_max_capacity_iops_hdd
+```
+
 ## RADOS write, sequential read and random read
 
 `rados bench <seconds> <mode>` writes or reads objects. The man page documents `write`, `seq` and `rand` modes. Use

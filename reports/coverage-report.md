@@ -2,8 +2,9 @@
 
 Each requirement of the original specification, where it is covered, and what is still open. State on 2026-12-23.
 
-**Totals:** 148 pages under `docs/` (42 SOPs, 17 runbooks, 31 reference, 37 guides, 21 indexes), 30 pages
-classified CRITICAL, 54 Mermaid diagrams, 10 Bash tools plus the release generator, 5 templates, 30 example files.
+**Totals:** 187 pages under `docs/` (53 SOPs, 27 runbooks, 35 reference, 51 guides, 21 indexes), 41 pages
+classified CRITICAL, 66 Mermaid diagrams, 149 blocks of output captured on a 19.2.3 test cluster, 10 Bash tools plus
+the release generator, 5 templates, 48 example files.
 
 | # | Requirement | Where | Status |
 |---|---|---|---|
@@ -14,11 +15,11 @@ classified CRITICAL, 54 Mermaid diagrams, 10 Bash tools plus the release generat
 | 5 | CLI cheatsheets | [docs/cheatsheets/](../docs/cheatsheets/README.md) | Done, with each command's class and a dangerous-commands page |
 | 6 | Lifecycle SOPs | [docs/sop/lifecycle/](../docs/sop/lifecycle/README.md) | Done |
 | 7 | Disk and OSD management | [docs/sop/osd/](../docs/sop/osd/README.md) | Done |
-| 8 | Recovery and DR runbooks | [docs/runbooks/](../docs/runbooks/README.md) | Done: 16 runbooks plus a symptom index |
+| 8 | Recovery and DR runbooks | [docs/runbooks/](../docs/runbooks/README.md) | Done: 26 runbooks plus a symptom index, including power failure, network partition, host failure, multiple OSD failures and accidental deletion |
 | 9 | Storage administration | [docs/storage/](../docs/storage/README.md) | Done: pools, CRUSH, EC, RBD, CephFS, RGW |
 | 10 | Accounts and security | [docs/security/](../docs/security/README.md) | Done |
 | 11 | APIs | [docs/api/](../docs/api/README.md), [examples/api/](../examples/api/README.md) | Done. Prometheus metric names rest on the shipped alerts and dashboards, not on module source |
-| 12 | Kubernetes ceph-csi (detailed) and COSI/S3 | [docs/kubernetes/](../docs/kubernetes/README.md), [examples/kubernetes/](../examples/kubernetes/README.md) | Done: 16 ceph-csi pages, 3 COSI pages, 24 manifests |
+| 12 | Kubernetes ceph-csi (detailed) and COSI/S3 | [docs/kubernetes/](../docs/kubernetes/README.md), [examples/kubernetes/](../examples/kubernetes/README.md) | Done: 20 ceph-csi pages, 3 COSI pages, an S3/COSI overview, 39 manifests |
 | 13 | Monitoring and performance | [docs/monitoring/](../docs/monitoring/README.md) | Done |
 | 14 | Networking | [docs/networking/](../docs/networking/README.md) | Done |
 | 15 | Safe Bash scripts (10 kinds) | [scripts/](../README.md#scripts) | Done: read-only, dependency checks, logging, exit codes 0/1/2/3, `--help`, no credentials |
@@ -30,9 +31,9 @@ classified CRITICAL, 54 Mermaid diagrams, 10 Bash tools plus the release generat
 
 ## Open work
 
-1. **Run the procedures on a disposable cluster.** Only the release, upgrade and script work was exercised on a test
-   cluster (19.2.3, earlier session). Everything else is checked against source only.
-2. **Resolve the 102 UNVERIFIED points** listed in [technical issues](technical-issues.md). Most need a Squid or
+1. **Run the procedures on a disposable cluster.** 149 individual outputs were captured on a 19.2.3 test cluster,
+   but most procedures were not executed end to end, and nothing was run on 19.2.8, 20.2.x or 21.2.x.
+2. **Resolve the 167 UNVERIFIED points** listed in [technical issues](technical-issues.md). Most need a Squid or
    Tentacle cluster, or the mgr module sources that were not cloned.
 3. **Argument-level command checking** with `python3-ceph-argparse` installed.
 4. **Render the Mermaid diagrams** in a browser to check their layout; they currently only parse.

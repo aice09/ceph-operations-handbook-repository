@@ -95,6 +95,23 @@ Changing a `clusterID` in use breaks the mapping between the Kubernetes objects 
 
 The omap key layout is documented in [troubleshooting.md](troubleshooting.md#stale-metadata-after-retain).
 
+The shape of the objects, after creating one RBD volume and one snapshot. The commands used to list them were not recorded
+with this capture, so use it as a layout reference, not as a command recipe:
+
+Lab output (19.2.3):
+
+```text
+csi.volumes.default            omap: csi.volume.<PV name>      -> UUID
+csi.volume.<UUID>              omap: csi.imageid, csi.imagename, csi.volname
+csi.snaps.default              omap: csi.snap.<snapshot name>  -> UUID
+csi.snap.<UUID>                omap: snapshot bookkeeping
+csi-vol-<UUID>                 the volume's image
+csi-snap-<UUID>                the snapshot: a clone image of the volume
+```
+
+`default` is the driver's `--instanceid`. The name-to-UUID map makes `CreateVolume` idempotent: a retry after a timeout finds
+the same image instead of creating a second one. Do not edit these objects by hand.
+
 ## Related
 
 - [compatibility.md](compatibility.md) for version floors.

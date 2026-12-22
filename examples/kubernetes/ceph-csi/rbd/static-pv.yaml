@@ -1,0 +1,39 @@
+# Existing RBD image kubernetes/legacy-data exposed to Kubernetes. volumeHandle must equal the image name. Checked against src/ceph-csi/docs/static-pvc.md. Static volumes cannot be resized, snapshotted, cloned or encrypted through CSI, and controllerPublishSecretRef must not be set.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: legacy-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 10Gi
+  persistentVolumeReclaimPolicy: Retain     # the driver cannot delete static images
+  storageClassName: ""
+  volumeMode: Filesystem
+  csi:
+    driver: rbd.csi.ceph.com
+    fsType: ext4
+    volumeHandle: legacy-data
+    nodeStageSecretRef:
+      name: csi-rbd-secret
+      namespace: ceph-csi-rbd
+    volumeAttributes:
+      clusterID: REPLACE_WITH_FSID
+      pool: REPLACE_WITH_POOL
+      staticVolume: "true"
+      imageFeatures: layering
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: legacy-data
+  namespace: storage-demo
+spec:
+  storageClassName: ""
+  volumeName: legacy-data
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

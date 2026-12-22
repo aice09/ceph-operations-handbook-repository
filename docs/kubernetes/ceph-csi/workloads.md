@@ -62,6 +62,16 @@ spec:
 The application writes to `devicePath`. Filesystem options (`mkfsOptions`, `fstype`) do not apply. Expansion still works
 (see [volume-expansion.md](volume-expansion.md)); the application must re-read the device size.
 
+An ext4 or xfs filesystem mounted read-write on two nodes is destroyed, so the driver refuses a multi-node access mode for a
+filesystem volume. Lab output (19.2.3):
+
+```text
+InvalidArgument desc = multi node access modes are only supported on rbd `block` type volumes
+```
+
+`ReadWriteOnce` limits **nodes**, not pods. Two pods on the same node can both write; use `ReadWriteOncePod` for databases.
+For a shared file system, use CephFS.
+
 ## ReadWriteOncePod
 
 `ReadWriteOncePod` restricts the volume to one pod across the cluster. The ceph-csi README lists it as Alpha for RBD

@@ -77,6 +77,18 @@ s3cmd -c /root/.s3cfg-app01 ls
 s3cmd -c /root/.s3cfg-app01 put ./report.csv s3://app01-test/report.csv
 ```
 
+A captured `s3cmd` session on bucket `s3cmd-demo` with file `h.txt` shows the output format:
+
+Lab output (19.2.3, s3cmd 2.4.0):
+
+```text
+Bucket 's3://s3cmd-demo/' created
+upload: 'h.txt' -> 's3://s3cmd-demo/h.txt' (6 bytes in 0.1 seconds, 110.96 B/s) [1 of 1]
+2026-12-22 18:18            6  s3://s3cmd-demo/h.txt
+delete: 's3://s3cmd-demo/h.txt'
+Bucket 's3://s3cmd-demo/' removed
+```
+
 `host_bucket` set to the same host gives path-style addressing. Use the separate config file for each application so
 that the keys do not mix.
 

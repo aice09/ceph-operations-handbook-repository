@@ -44,10 +44,13 @@ flowchart TD
 | [Remove a monitor](remove-monitor.md) | CRITICAL | One mon; quorum must survive |
 | [Remove a manager or service](remove-manager-or-service.md) | CAUTION | Daemons of one service and its spec |
 | [Remove a pool](remove-pool.md) | CRITICAL | A pool and every object in it |
+| [Remove an MDS](remove-mds.md) | CAUTION | One metadata server; file data is not touched |
 | [Remove a CephFS file system](remove-cephfs.md) | CRITICAL | A file system; its pools remain until removed |
 | [Remove RGW](remove-rgw.md) | CRITICAL | RGW daemons, users, buckets or zones |
 | [Remove an RBD image](remove-rbd-image.md) | CRITICAL | An image, or moves it to the trash |
 | [Purge a cluster](purge-cluster.md) | CRITICAL | Every daemon of one cluster on every host |
+| [Uninstall Ceph from a cephadm host](uninstall-host.md) | CRITICAL | Cluster files on one host left behind by a removed member |
+| [Remove package-based (legacy) Ceph](remove-legacy-ceph.md) | CRITICAL | Packages, units and files that cephadm does not manage |
 
 Related: [lifecycle procedures](../lifecycle/README.md) for maintenance that keeps the hardware in place,
 [OSD replacement](../osd/replace-failed-disk.md) for a failed disk that should keep its OSD id,

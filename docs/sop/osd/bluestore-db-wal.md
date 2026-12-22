@@ -89,11 +89,11 @@ itself, but it means the DB is too small for the workload.
 ceph health detail | grep BLUEFS_SPILLOVER
 ```
 
-Illustrative output:
+`Lab output (19.2.3)`: the spillover warning on a lab OSD with a 128 MiB DB:
 
 ```text
 [WRN] BLUEFS_SPILLOVER: 1 OSD(s) experiencing BlueFS spillover
-     osd.76 spilled over 128 KiB metadata from 'db' device (56 GiB used of 60 GiB) to slow device
+     osd.3 spilled over 255 MiB metadata from 'db' device (49 MiB used of 128 MiB) to slow device
 ```
 
 Mute the alert per OSD only when you have decided not to add space: `ceph config set osd.76 bluestore_warn_on_bluefs_spillover false`.
@@ -136,6 +136,14 @@ cephadm unit --fsid $CEPH_FSID --name osd.$OSD_ID stop
 cephadm shell --fsid $CEPH_FSID --name osd.$OSD_ID -- \
   ceph-bluestore-tool bluefs-bdev-expand --path /var/lib/ceph/osd/ceph-$OSD_ID
 cephadm unit --fsid $CEPH_FSID --name osd.$OSD_ID start
+```
+
+`Lab output (19.2.3)`: `bluefs-bdev-expand` on a lab OSD, which expanded its DB device to 1 GiB:
+
+```text
+1 : Expanding to 0x40000000(1 GiB)
+1 : size updated to 0x40000000(1 GiB)
+2 : nothing to do, skipped
 ```
 
 ### Step 5 — Move the DB to a larger device

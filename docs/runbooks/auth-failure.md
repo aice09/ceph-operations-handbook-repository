@@ -56,6 +56,19 @@ ls -l /etc/ceph/ceph.client.app-reader.keyring
 
 Compare the key on the client with the cluster: the two must be identical. Do not print the key on a shared terminal.
 
+`Lab output (19.2.3)`: the client sees one message for an unknown user and for a wrong key. The leading monitor log tells them apart:
+
+```text
+# client side, both cases
+monclient(hunting): handle_auth_bad_method server allowed_methods [2] but i only support [2,1]
+[errno 13] RADOS permission denied (error connecting to the cluster)
+
+# monitor log, user does not exist
+cephx server client.rgw.lab: couldn't find entity name: client.rgw.lab
+# monitor log, wrong key
+cephx server client.ro:  unexpected key: req.key=... expected_key=...
+```
+
 Health codes related to auth (from the health-check reference) that you may see:
 
 - `AUTH_BAD_CAPS`: a daemon or client has caps the cluster does not accept.

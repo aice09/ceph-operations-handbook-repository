@@ -20,8 +20,14 @@ that contains them.
 
 | Symptom or health code | Runbook | Class |
 |---|---|---|
-| `OSD_DOWN`, `OSD_HOST_DOWN`, `OSD_ROOT_DOWN`, OSD flapping | [OSD down](osd-down.md) | CAUTION |
-| `PG_AVAILABILITY`, PGs `peering`, `stale`, `incomplete`, `down`, `inactive` | [Inactive PGs](inactive-pgs.md) | CRITICAL |
+| `OSD_DOWN`, `OSD_ROOT_DOWN`, one OSD down or flapping | [OSD down](osd-down.md) | CAUTION |
+| `OSD_HOST_DOWN`, every OSD of one host down | [Host failure](host-failure.md) | CAUTION |
+| Several OSDs down in different failure domains, PGs `undersized+peered` | [Multiple OSD failures](multiple-osd-failures.md) | CRITICAL |
+| Many OSDs down or flapping while `ceph -s` answers, `OSD_SLOW_PING_TIME_BACK`, `MON_NETSPLIT` | [Network partition](network-partition.md) | CAUTION |
+| Everything down after a power cut; monitors, OSDs and clients all unreachable | [Power failure](power-failure.md) | CAUTION |
+| All services down, no client I/O at all, layer by layer | [Total cluster outage](cluster-outage.md) | CAUTION |
+| `PG_AVAILABILITY`, PGs `peering`, `activating`, `stale`, `incomplete`, `down`, `inactive` | [Inactive PGs](inactive-pgs.md) | CRITICAL |
+| PGs `stuck` for longer than `mon_pg_stuck_threshold`, `remapped` or `undersized` for good, `backfill_wait` for days | [Inactive PGs](inactive-pgs.md), section *Stuck PGs by state* | CAUTION |
 | `PG_DEGRADED`, `PG_RECOVERY_FULL`, `PG_BACKFILL_FULL`, `OBJECT_MISPLACED`, slow recovery | [Degraded recovery](degraded-recovery.md) | CAUTION |
 | `PG_DAMAGED`, `OSD_SCRUB_ERRORS`, `active+clean+inconsistent` | [Inconsistent PGs](inconsistent-pgs.md) | CAUTION |
 | `OBJECT_UNFOUND` | [Unfound objects](unfound-objects.md) | CRITICAL |
@@ -32,11 +38,16 @@ that contains them.
 | `MGR_DOWN`, `MGR_MODULE_ERROR`, `MGR_MODULE_DEPENDENCY` | [Manager failure](mgr-failure.md) | CAUTION |
 | `AUTH_BAD_CAPS`, `AUTH_INSECURE_*`, `permission denied`, cannot authenticate | [Authentication failure](auth-failure.md) | CAUTION |
 | `MON_CLOCK_SKEW`, elections or tickets failing on time | [Clock skew](clock-skew.md) | CAUTION |
-| `MDS_SLOW_REQUEST`, `MDS_TRIM`, `MDS_ALL_DOWN`, `FS_DEGRADED`, `MDS_DAMAGE` | [CephFS and MDS issues](cephfs-mds-issues.md) | CRITICAL |
-| RGW 500 errors, blocked requests, `radosgw` crash, multisite sync lag | [RADOS Gateway issues](rgw-issues.md) | CAUTION |
+| `MDS_SLOW_REQUEST`, `MDS_TRIM`, `MDS_ALL_DOWN`, `FS_DEGRADED`, `MDS_DAMAGE`, `MDS_INSUFFICIENT_STANDBY`, CephFS offline | [CephFS and MDS issues](cephfs-mds-issues.md) | CRITICAL |
+| RGW 500 errors, blocked requests, `radosgw` crash, multisite sync lag, gateway not running | [RADOS Gateway issues](rgw-issues.md) | CAUTION |
 | `DEVICE_HEALTH`, `DEVICE_HEALTH_IN_USE`, `DEVICE_HEALTH_TOOMANY` | [Device health](../sop/osd/device-health.md) (SOP) | CAUTION |
 | `BLUEFS_SPILLOVER`, `BLUEFS_LOW_SPACE` | [BlueStore DB and WAL](../sop/osd/bluestore-db-wal.md) (SOP) | CRITICAL |
 | `OSD_FILESTORE`, upgrade blocked by FileStore | [FileStore to BlueStore](../sop/osd/filestore-to-bluestore.md) (SOP) | CRITICAL |
+| `HEALTH_WARN` with no clear cause, or a warning that muting would hide | [HEALTH_WARN](health-warn.md) | CAUTION |
+| `HEALTH_ERR`, or any `[ERR]` line in `ceph health detail` | [HEALTH_ERR](health-err.md) | CAUTION |
+| Pool deleted, or its data gone with it | [Accidental pool deletion](accidental-pool-deletion.md) | CRITICAL |
+| Files, images or objects deleted; RBD image removed or moved to the trash | [Accidental data deletion](accidental-data-deletion.md) | CRITICAL |
+| OSD purged, destroyed or zapped by mistake | [Accidental OSD removal](accidental-osd-removal.md) | CRITICAL |
 | Site, rack or room lost | [Total site loss](total-site-loss.md) | CRITICAL |
 | "What do we have to restore from?" (planning, not an incident) | [Disaster recovery planning](disaster-recovery-planning.md) | CAUTION |
 
@@ -53,19 +64,29 @@ the reference first, then in the most related runbook.
 
 ## All runbooks
 
-- [OSD down](osd-down.md): daemon, host or subtree marked down, and when a restart is safe.
-- [Inactive PGs](inactive-pgs.md): peering blocked, stale PGs, and the gated `osd lost` and `force-create-pg` options.
+- [OSD down](osd-down.md): daemon marked down, what its log says about the cause, and when a restart is safe.
+- [Host failure](host-failure.md): a whole host down, and the choice between waiting, reinstalling and removing it.
+- [Multiple OSD failures](multiple-osd-failures.md): several OSDs down in one or several failure domains, and the gate before any destroy.
+- [Network partition](network-partition.md): flapping OSDs and monitors on the wrong side of a cut link, and MTU checks.
+- [Power failure](power-failure.md): the start order after a power cut, and the flags that hold data movement back.
+- [Total cluster outage](cluster-outage.md): the layer-by-layer check when nothing answers, and how to freeze changes.
+- [HEALTH_WARN](health-warn.md): the codes that need a person, and how to mute one with an expiry.
+- [HEALTH_ERR](health-err.md): triage of the ERR codes, each pointing to its runbook.
+- [Accidental pool deletion](accidental-pool-deletion.md): no undelete; salvage from OSDs that were down, and the locks to set.
+- [Accidental data deletion](accidental-data-deletion.md): trash, snapshots, `.snap` directories and versions, by data type.
+- [Accidental OSD removal](accidental-osd-removal.md): re-attaching a purged or destroyed OSD from its label, before a zap.
+- [Inactive PGs](inactive-pgs.md): peering blocked, stale PGs, stuck PGs by state, and the gated `osd lost` and `force-create-pg` options.
 - [Degraded recovery](degraded-recovery.md): recovery throttles, pause flags and capacity blocks on degraded PGs.
 - [Inconsistent PGs](inconsistent-pgs.md): scrub errors, reading shard errors, and when `pg repair` is safe.
 - [Unfound objects](unfound-objects.md): candidate OSDs, and the gated `mark_unfound_lost revert|delete`.
 - [Slow ops](slow-ops.md): finding the slow daemon, device or host behind blocked requests.
-- [Nearfull and full](nearfull-full.md): balance, capacity, time-limited full ratios and quotas.
+- [Nearfull and full](nearfull-full.md): balance, capacity, time-limited full ratios, full ratios out of order, and quotas.
 - [Monitor quorum loss](mon-quorum-loss.md): starting monitors, network, clock and disk checks.
 - [Monitor store recovery](mon-store-recovery.md): backups (Umbrella only), rebuild from OSDs, monmap edits, all gated.
 - [Manager failure](mgr-failure.md): active manager, module errors and missing dependencies.
 - [Authentication failure](auth-failure.md): missing keys, narrow caps and key mismatches, without `client.admin` shortcuts.
 - [Clock skew](clock-skew.md): time synchronisation on monitor hosts.
-- [CephFS and MDS issues](cephfs-mds-issues.md): slow requests, roadblock settings, MDS restart and gated damage repair.
+- [CephFS and MDS issues](cephfs-mds-issues.md): slow requests, standby MDS, roadblock settings, MDS restart and gated damage repair.
 - [RADOS Gateway issues](rgw-issues.md): gateway start, blocked requests, crashes and multisite sync.
 - [Disaster recovery planning](disaster-recovery-planning.md): backup methods, RPO and RTO, what to save, test restores.
 - [Total site loss](total-site-loss.md): the recovery order after losing a whole site, with promotion as a decision.

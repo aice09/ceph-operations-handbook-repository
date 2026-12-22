@@ -48,6 +48,7 @@ flowchart TD
 
 - [Ceph COSI driver](cosi/ceph-cosi-driver.md): the Rook-hosted driver and the COSI controller.
 - [Bucket claims](cosi/bucket-claims.md): BucketClass, BucketClaim and BucketAccess.
+- [Object storage for Kubernetes](object-storage-s3-cosi.md): S3 users and keys, Rook ObjectBucketClaims and COSI compared.
 
 ## Examples
 

@@ -1,0 +1,35 @@
+# Raw block PVC with ReadWriteOncePod: only one pod in the cluster may use it. Checked against src/ceph-csi/README.md (RBD block RWOP is Alpha, Kubernetes >= 1.22) and src/ceph-csi/docs/volumeattributesclass.md (volumeMode Block example). StorageClass csi-rbd-sc.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbd-block-pvc
+  namespace: storage-demo
+spec:
+  storageClassName: csi-rbd-sc
+  accessModes:
+    - ReadWriteOncePod
+  volumeMode: Block
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rbd-block-pod
+  namespace: storage-demo
+spec:
+  containers:
+    - name: app
+      image: docker.io/library/busybox:1.37.0
+      command: ["sleep", "infinity"]
+      volumeDevices:                        # not volumeMounts
+        - name: data
+          devicePath: /dev/xvda
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 32Mi}
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: rbd-block-pvc

@@ -53,6 +53,44 @@ chmod 600 /root/rgw-user-$UID_NAME.json
 
 The JSON file holds secret keys. Delete or move it into the secret store after use.
 
+```bash
+radosgw-admin user info --uid=app1 | grep -vE 'secret_key|access_key'
+```
+
+Lab output (19.2.3), shortened
+
+```json
+{
+    "user_id": "app1",
+    "display_name": "App one",
+    "email": "",
+    "suspended": 0,
+    "max_buckets": 10
+}
+```
+
+Key rotation: [RGW identity and policies](../security/rgw-identity-and-policies.md).
+
+```bash
+radosgw-admin user stats --uid=app1 --sync-stats
+```
+
+Lab output (19.2.3)
+
+```json
+{
+    "stats": {
+        "size": 19587,
+        "size_actual": 36864,
+        "size_kb": 20,
+        "size_kb_actual": 36,
+        "num_objects": 9
+    },
+    "last_stats_sync": "2026-12-22T18:17:52.867208Z",
+    "last_stats_update": "2026-12-22T18:17:52.863902Z"
+}
+```
+
 ## Buckets
 
 | Command | What it does | Class |
@@ -68,6 +106,32 @@ The JSON file holds secret keys. Delete or move it into the secret store after u
 | `radosgw-admin bucket suspend --bucket=$BUCKET` | Blocks writes and reads to one bucket. | CAUTION |
 | `radosgw-admin bucket unsuspend --bucket=$BUCKET` | Reverses the line above. | CAUTION |
 | `radosgw-admin bucket rm --bucket=$BUCKET` | Removes an empty bucket. Add `--purge-objects` to delete its objects too (CRITICAL). | CAUTION |
+
+```bash
+radosgw-admin bucket limit check --uid=app1
+```
+
+Lab output (19.2.3)
+
+```json
+[
+    {
+        "user_id": "app1",
+        "buckets": [
+            {
+                "bucket": "demo",
+                "tenant": "",
+                "num_objects": 9,
+                "num_shards": 11,
+                "objects_per_shard": 0,
+                "fill_status": "OK"
+            }
+        ]
+    }
+]
+```
+
+`fill_status` other than `OK` means that the bucket needs more index shards.
 
 ## Quotas
 
@@ -94,6 +158,24 @@ The JSON file holds secret keys. Delete or move it into the secret store after u
 
 Do not trim sync logs (`bilog trim`, `mdlog trim`, `datalog trim`, `sync error trim`) until the peer confirms it has
 read them. Trimming ahead of sync causes resyncs. See [multisite](../storage/rgw/multisite.md).
+
+```bash
+radosgw-admin sync status
+```
+
+Lab output (19.2.3), single zone
+
+```text
+          realm  ()
+      zonegroup a4d8143c-a170-47f5-8f11-6202c90a40f1 (default)
+           zone 7095d7ed-0296-4593-a2ab-1cdadf9fc5f9 (default)
+   current time 2026-12-22T18:17:54Z
+zonegroup features enabled: notification_v2,resharding
+                   disabled: compress-encrypted
+  metadata sync no sync (zone is master)
+```
+
+With several zones, look for `data is caught up with source`.
 
 ## Housekeeping
 

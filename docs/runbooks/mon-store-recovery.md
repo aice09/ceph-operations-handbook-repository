@@ -142,6 +142,13 @@ Its steps, at a high level:
 3. Add the keyring capabilities for `mon.`, `client.admin` and each `mgr` key.
 4. Move the rebuilt `store.db` into each monitor's data directory and fix ownership.
 
+`Lab output (19.2.3)`: step 1 on the lab's OSDs, one line per OSD:
+
+```text
+osd.0   : 0 osdmaps trimmed, 268 osdmaps added.
+osd.1   : 0 osdmaps trimmed, 2 osdmaps added.
+```
+
 Known limitations, from the same guide (`doc/rados/troubleshooting/troubleshooting-mon.rst`):
 
 - The MDS keyrings and any keyrings added outside `ceph auth add` are missing. Restore them by hand.
@@ -168,9 +175,18 @@ monmaptool /tmp/monmap --rm ceph-mon-02 --rm ceph-mon-03
 ceph-mon -i $SEED_ID --inject-monmap /tmp/monmap
 ```
 
-> **UNVERIFIED** — `--extract-monmap` and `--inject-monmap` on `ceph-mon` as used above. The flags appear in the
-> troubleshooting guide, but are not in the `ceph-mon` man page or the extracted source tree. Confirm with
-> `ceph-mon --help` on a test cluster.
+`Lab output (19.2.3)`: the same sequence on a one-monitor lab cluster, after the two other monitors were removed from the monmap:
+
+```text
+monmaptool: removing ghost
+monmaptool: writing epoch 2 to /tmp/monmap (1 monitors)
+$ ceph mon stat
+e3: 1 mons at {lab1=[v2:127.0.0.1:3340/0,v1:127.0.0.1:6749/0]} removed_ranks: {1} ... leader 0 lab1, quorum 0 lab1
+```
+
+> **UNVERIFIED** — `--extract-monmap` and `--inject-monmap` on `ceph-mon` as used above. The lab run above used these flags
+> on 19.2.3. The flags are not in the `ceph-mon` man page or the extracted 21.2.2 source tree. Confirm with
+> `ceph-mon --help` on a test cluster before use on Umbrella.
 
 Consequence: the removed monitors are no longer in the monmap. Re-add them later as new monitors, which sync from the
 recovered seed. Do not start a removed monitor with its old store; the monmap and the old store then disagree.

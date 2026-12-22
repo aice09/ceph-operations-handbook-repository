@@ -101,6 +101,64 @@ Raise these only after you have shown that requests queue in RGW, not in the OSD
 ([dashboards](dashboards.md)). Each gateway runs in its own container under cephadm, so change the setting with
 `ceph config set client.rgw.<name> ...` for the service's name (check it with `ceph orch ls rgw`).
 
+## Find slow requests and slow OSDs
+
+Start with per-OSD latency. A single OSD with high commit latency points to its device or host; many OSDs at once point to
+load or the network.
+
+```bash
+ceph osd perf
+ceph osd pool stats
+```
+
+Lab output (19.2.3), idle cluster
+
+```text
+osd  commit_latency(ms)  apply_latency(ms)
+  2                   0                  0
+  1                   0                  0
+  0                   0                  0
+```
+
+Then ask the OSD which requests are slow and where they wait. These commands are read-only and go through
+`ceph tell`:
+
+```bash
+OSD_ID=0
+ceph tell "osd.$OSD_ID" dump_blocked_ops
+ceph tell "osd.$OSD_ID" dump_historic_ops_by_duration
+```
+
+`dump_blocked_ops` lists requests older than `osd_op_complaint_time`. `dump_historic_ops_by_duration` lists the slowest
+recent requests with their stages. The lab run below had no blocked requests.
+
+Lab output (19.2.3), from `dump_blocked_ops`
+
+```json
+{
+    "ops": [],
+    "complaint_time": 30,
+    "num_blocked_ops": 0
+}
+```
+
+Check the BlueStore allocator on the same OSD. A high fragmentation rating means that free space is split into small
+pieces:
+
+```bash
+ceph tell "osd.$OSD_ID" bluestore allocator score block
+```
+
+Lab output (19.2.3), from `allocator score`
+
+```json
+{
+    "fragmentation_rating": 8.3831243040345151e-05
+}
+```
+
+Network problems between OSDs show up in `dump_osd_network`; see [network troubleshooting](../networking/network-troubleshooting.md).
+
 ## Measure after each change
 
 - Re-run the same benchmark from [benchmarking](benchmarking.md) on a test pool, not on production data.

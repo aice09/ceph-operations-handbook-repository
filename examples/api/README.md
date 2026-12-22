@@ -20,6 +20,8 @@ a secret.
 | `rgw-admin-ops.py` | RGW Admin Ops | `botocore` (from `boto3`), an admin user with `info=read` and `users=read` | Prints cluster info, or one user's details without keys |
 | `s3-boto3.py` | RGW S3 | `boto3`, an application key, an existing bucket | Writes, reads back and deletes one test object |
 | `librados-hello.py` | librados | The `rados` Python binding, a CephX keyring limited to one pool | Writes, reads and removes one object |
+| `dashboard_client.py` | Dashboard REST API | `requests`, a dashboard user with `read-only` | Prints health, capacity, OSDs and pools; no writes |
+| `s3_smoke_test.py` | RGW S3 | `boto3`, a test user on a test gateway | Runs one check per S3 feature; creates and deletes test buckets |
 
 ## Environment
 
@@ -48,6 +50,12 @@ export CEPH_CONF=/etc/ceph/ceph.conf
 export CEPH_ID=app01
 export CEPH_KEYRING=/etc/ceph/ceph.client.app01.keyring
 export CEPH_POOL=app01-objects
+
+# dashboard_client.py and s3_smoke_test.py
+export CEPH_DASHBOARD_URL=https://dashboard.example.com:8443
+export CEPH_DASHBOARD_USER=api-monitor
+export CEPH_DASHBOARD_PASSWORD_FILE=/etc/ceph-tools/api-monitor.pass   # mode 0600
+export S3_ENDPOINT=https://s3.example.com                 # test gateway only
 ```
 
 Keys and passwords belong in files with mode 600, loaded by the shell at run time. The placeholder values above are not
@@ -62,6 +70,8 @@ python3 rgw-admin-ops.py info
 python3 rgw-admin-ops.py user --uid app01
 python3 s3-boto3.py
 python3 librados-hello.py
+python3 dashboard_client.py
+python3 s3_smoke_test.py
 ```
 
 ## Checks
@@ -69,7 +79,7 @@ python3 librados-hello.py
 These are the checks run on this directory before it is published:
 
 ```bash
-python3 -m py_compile rgw-admin-ops.py s3-boto3.py librados-hello.py
+python3 -m py_compile rgw-admin-ops.py s3-boto3.py librados-hello.py dashboard_client.py s3_smoke_test.py
 bash -n dashboard-api.sh metrics-check.sh
 shellcheck dashboard-api.sh metrics-check.sh
 ```
@@ -83,4 +93,6 @@ a test gateway or dashboard.
   `admin`, as in `rgw_admin_entry`.
 - `librados-hello.py` passes `rados_id` to `rados.Rados`. See the UNVERIFIED note on the
   [librados page](../../docs/api/librados-bindings.md).
+- `s3_smoke_test.py` creates and deletes buckets: use a test gateway only. See the
+  [automation examples](../../docs/api/automation-examples.md) page.
 - Do not point `s3-boto3.py` at a production bucket; it writes and deletes a test key under `handbook-test/`.

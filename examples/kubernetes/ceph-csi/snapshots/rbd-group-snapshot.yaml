@@ -1,0 +1,24 @@
+# Crash-consistent group snapshot of every PVC labelled app.kubernetes.io/instance=orders-db. Checked against src/ceph-csi/examples/rbd/groupsnapshotclass.yaml and groupsnapshot.yaml, src/ceph-csi/charts/ceph-csi-rbd/values.yaml (enableVolumeGroupSnapshots defaults to false: enable it first) and src/snapshotter/client/config/crd (groupsnapshot.storage.k8s.io v1 served).
+apiVersion: groupsnapshot.storage.k8s.io/v1
+kind: VolumeGroupSnapshotClass
+metadata:
+  name: csi-rbd-groupsnapclass
+driver: rbd.csi.ceph.com
+parameters:
+  clusterID: REPLACE_WITH_FSID
+  pool: REPLACE_WITH_POOL
+  csi.storage.k8s.io/group-snapshotter-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/group-snapshotter-secret-namespace: ceph-csi-rbd
+deletionPolicy: Delete
+---
+apiVersion: groupsnapshot.storage.k8s.io/v1
+kind: VolumeGroupSnapshot
+metadata:
+  name: orders-db-group
+  namespace: storage-demo
+spec:
+  volumeGroupSnapshotClassName: csi-rbd-groupsnapclass
+  source:
+    selector:
+      matchLabels:
+        app.kubernetes.io/instance: orders-db

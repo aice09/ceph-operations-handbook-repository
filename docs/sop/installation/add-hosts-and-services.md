@@ -238,6 +238,52 @@ ceph orch ls --export > current-specs.yaml
 ceph orch ls
 ```
 
+### Step 9 — Ingress for RGW
+
+HAProxy balances over the RGW daemons, and keepalived holds the virtual IP.
+
+```yaml
+service_type: ingress
+service_id: rgw.default
+placement:
+  label: rgw
+spec:
+  backend_service: rgw.default
+  virtual_ip: 10.10.10.100/24
+  frontend_port: 80
+  monitor_port: 1967
+```
+
+- `frontend_port` and `monitor_port` are both required, and must not collide with the RGW port on the same host.
+- Upstream recommends at least three RGW and three ingress hosts.
+- Allow VRRP between the ingress hosts ([ports and firewall](../../networking/ports-and-firewall.md)).
+- For TLS add `ssl: true` with a certificate from your PKI. The keys changed with the certificate manager in newer releases, so follow the RGW service page of **your** release.
+
+```bash
+ceph orch apply -i ingress.yaml
+curl -sS -o /dev/null -w '%{http_code}\n' http://10.10.10.100/
+```
+
+### Step 10 — Dashboard
+
+Bootstrap enables it on port 8443 of the active MGR.
+
+```bash
+ceph mgr services
+```
+
+Create named users with small roles instead of sharing `admin`: [dashboard accounts](../../security/dashboard-accounts.md). The optional `mgmt-gateway` service can give one stable entry point for the dashboard and the monitoring tools; check the dashboard documentation of your release before you use it.
+
+### Step 11 — First pool
+
+```bash
+ceph osd pool create rbd
+rbd pool init rbd
+ceph osd pool ls detail
+```
+
+The PG autoscaler chooses the number of PGs. For a large pool, say so at creation with `--bulk`.
+
 ## 10. Expected output
 
 Illustrative output of `ceph orch host ls` after two hosts are added. Values are made up.

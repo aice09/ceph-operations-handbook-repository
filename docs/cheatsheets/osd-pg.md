@@ -38,6 +38,20 @@ table (`osd set` also takes an optional `yes_i_really_mean_it` argument).
 Group form for a list of OSDs or CRUSH nodes: `ceph osd set-group <flags> <who>...` and
 `ceph osd unset-group <flags> <who>...`. Flags are limited to `noup, nodown, noin, noout`.
 
+```bash
+HOST=ceph-osd-01
+ceph osd set-group noout "$HOST"
+ceph osd dump | grep flags
+ceph osd unset-group noout "$HOST"
+```
+
+Lab output (19.2.3), captured with the commands above; the line that each command printed was not kept
+
+```text
+noout is set
+noout is unset
+```
+
 ## OSD state and weight
 
 | Command | What it does | Class |
@@ -67,6 +81,20 @@ Group form for a list of OSDs or CRUSH nodes: `ceph osd set-group <flags> <who>.
 | `ceph osd ok-to-upgrade` | Upgrade-safety check (see the upgrade SOPs). | SAFE |
 | `ceph mon ok-to-stop <id>...` | Whether monitors can stop without losing quorum. | SAFE |
 
+Lab output (19.2.3), `ok-to-stop` and `safe-to-destroy` on a three-OSD lab cluster, shortened. The command returns a
+non-zero exit code when the answer is no, so a script can use it directly.
+
+```bash
+ceph osd ok-to-stop 0
+ceph osd ok-to-stop 0 1
+ceph osd safe-to-destroy 0
+ceph mon ok-to-stop lab1
+```
+
+```text
+{block(ceph,2)}
+```
+
 ## PG operations
 
 | Command | What it does | Class |
@@ -92,6 +120,35 @@ ceph pg cancel-force-recovery "$PGID"
 ```
 
 Cancel forced priority once the PG recovers. A forced PG keeps its priority across later events.
+
+```bash
+ceph mgr module ls | head -20
+ceph balancer status
+```
+
+Lab output (19.2.3), `ceph balancer status`
+
+```json
+{
+    "active": true,
+    "last_optimize_duration": "0:00:00.001455",
+    "last_optimize_started": "Tue Dec 22 18:08:19 2026",
+    "mode": "upmap",
+    "no_optimization_needed": true,
+    "optimize_result": "Unable to find further optimization, or pool(s) pg_num is decreasing, or distribution is already perfect",
+    "plans": []
+}
+```
+
+```bash
+ceph osd map raw o1
+```
+
+Lab output (19.2.3)
+
+```text
+osdmap e121 pool 'raw' (8) object 'o1' -> pg 8.cf0d001e (8.1e) -> up ([1,0,2], p1) acting ([1,0,2], p1)
+```
 
 ## Upmap (manual placement)
 

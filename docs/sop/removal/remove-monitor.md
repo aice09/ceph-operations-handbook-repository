@@ -146,7 +146,6 @@ The removed name must be absent from `quorum_names`.
 The monitor's data directory is the only copy of that monitor's store. Keep it for at least a week. The example below
 is for a package-based host; cephadm paths are given after it.
 
-
 ```bash
 MON_NAME=mon-03
 ssh ceph-mon-03 sudo tar -czf "/root/mon-${MON_NAME}-retired.tgz" "/var/lib/ceph/mon/ceph-${MON_NAME}"
@@ -161,9 +160,18 @@ change owner has agreed.
 
 ## 10. Expected output
 
+Lab output (19.2.3), three MONs with `mon.c` stopped:
+
 ```text
-Illustrative output of ceph mon stat after the removal
-e8: 3 mons at {mon-01=[v2:10.10.10.11:3300/0,v1:10.10.10.11:6789/0],mon-02=[v2:10.10.10.12:3300/0,v1:10.10.10.12:6789/0],mon-04=[v2:10.10.10.14:3300/0,v1:10.10.10.14:6789/0]}, election epoch 42, leader 0 mon-01, quorum 0,1,2 mon-01,mon-02,mon-04
+$ ceph mon ok-to-rm c
+safe to remove mon.c
+$ ceph mon ok-to-rm b
+Error EBUSY: removing mon.b would break quorum
+$ ceph mon rm c
+$ ceph mon stat
+e4: 2 mons at {b=[v2:127.0.0.1:3331/0,v1:127.0.0.1:6731/0],lab1=[v2:127.0.0.1:3330/0,v1:127.0.0.1:6739/0]} removed_ranks: {2} disallowed_leaders: {}, election epoch 20, leader 0 lab1, quorum 0,1 lab1,b
+$ ceph mon ok-to-stop b
+Error EBUSY: not enough monitors would be available (lab1) after stopping mons [b]
 ```
 
 The epoch increases with each monmap change. `quorum` lists the remaining members only.

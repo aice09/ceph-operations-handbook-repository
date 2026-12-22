@@ -187,6 +187,20 @@ The stop comes before the purge, as in the upstream manual procedure. `safe-to-d
 `--yes-i-really-mean-it` as a synonym for it. `osd purge` removes the id from CRUSH, the OSD map and the auth database.
 Expect the id to be free for reuse afterwards.
 
+The flag is what makes the purge dangerous. In a captured 19.2.3 run, an OSD that still held data was refused without it. With the flag the purge went through while the PGs were still degraded: that is the data-loss path. Run `safe-to-destroy` first, every time.
+
+Lab output (19.2.3):
+
+```text
+$ ceph osd purge 3
+Error EAGAIN: OSD(s) 3 have no reported stats, and not all PGs are active+clean; we cannot draw any conclusions.
+You can proceed by passing --force, but be warned that this will likely mean real, permanent data loss.
+$ ceph osd purge 3 --yes-i-really-mean-it
+purged osd.3
+$ ceph pg stat
+306 pgs: ... 128 active+undersized, 98 active+undersized+degraded, 78 active+clean; ... 1405/6675 objects degraded (21.049%)
+```
+
 ### Step 4 — Remove the leftover config entry
 
 If `ceph.conf` on the hosts still has an `[osd.12]` section, remove it. Cephadm clusters do not keep one.
@@ -200,9 +214,15 @@ the purge succeeded and the device is no longer in `ceph osd tree`.
 
 ## 10. Expected output
 
+Lab output (19.2.3):
+
 ```text
-Illustrative output of ceph osd safe-to-destroy 12
-OSD(s) 12 are safe to destroy without reducing data durability.
+$ ceph osd safe-to-destroy 4
+Error EBUSY: OSD(s) 4 have 99 pgs currently mapped to them.
+$ ceph osd crush reweight osd.4 0
+reweighted item id 4 name 'osd.4' to 0 in crush map
+$ ceph osd safe-to-destroy 4
+OSD(s) 4 are safe to destroy without reducing data durability.
 ```
 
 ```text

@@ -1,0 +1,38 @@
+# Existing CephFS subvolume exposed to Kubernetes. rootPath is the output of `ceph fs subvolume getpath`. Checked against src/ceph-csi/docs/static-pvc.md (CephFS static PVC). Static volumes cannot be deleted by ceph-csi and need userID/userKey in the Secret, not admin keys. controllerPublishSecretRef must not be set.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: shared-archive
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 100Gi
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  volumeMode: Filesystem
+  csi:
+    driver: cephfs.csi.ceph.com
+    volumeHandle: shared-archive            # any unique string
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi-cephfs
+    volumeAttributes:
+      clusterID: REPLACE_WITH_FSID
+      fsName: REPLACE_WITH_FS_NAME
+      staticVolume: "true"
+      rootPath: REPLACE_WITH_SUBVOLUME_PATH
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-archive
+  namespace: storage-demo
+spec:
+  storageClassName: ""
+  volumeName: shared-archive
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi

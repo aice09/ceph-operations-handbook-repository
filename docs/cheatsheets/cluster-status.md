@@ -81,6 +81,133 @@ The `mark_unfound_lost` row is listed only so you recognise it; do not run it fr
 | `ceph osd pool stats [pool]` | Client and recovery I/O per pool. | SAFE |
 | `ceph osd pool autoscale-status` | PG autoscaler targets per pool. | SAFE |
 
+## Lab output from a healthy cluster
+
+These blocks were captured on a three-OSD lab cluster (19.2.3) with all PGs clean. Use them to recognise normal
+output; the numbers mean nothing on your cluster.
+
+```bash
+ceph --connect-timeout 10 -s
+```
+
+Lab output (19.2.3)
+
+```text
+  cluster:
+    id:     f1eee601-5959-4891-b4d7-a0b80f1ef32d
+    health: HEALTH_OK
+
+  services:
+    mon: 1 daemons, quorum lab1 (age 13m)
+    mgr: x(active, since 2m)
+    mds: 1/1 daemons up
+    osd: 3 osds: 3 up (since 12m), 3 in (since 12m)
+    rgw: 1 daemon active (1 hosts, 1 zones)
+
+  data:
+    volumes: 1/1 healthy
+    pools:   12 pools, 244 pgs
+    objects: 733 objects, 1.8 GiB
+    usage:   5.7 GiB used, 24 GiB / 30 GiB avail
+    pgs:     244 active+clean
+```
+
+```bash
+ceph osd stat
+ceph mgr stat
+```
+
+Lab output (19.2.3), from `ceph osd stat` and `ceph mgr stat`
+
+```text
+3 osds: 3 up (since 12m), 3 in (since 12m); epoch: e121
+```
+
+```text
+{
+    "epoch": 39,
+    "available": true,
+    "active_name": "x",
+    "num_standby": 0
+}
+```
+
+`num_standby: 0` is a finding: a manager failure would stop the dashboard, the metrics and the orchestrator.
+
+```bash
+ceph osd tree
+```
+
+Lab output (19.2.3)
+
+```text
+ID  CLASS  WEIGHT   TYPE NAME      STATUS  REWEIGHT  PRI-AFF
+-1         0.02939  root default
+-3         0.02939      host vm
+ 0    hdd  0.00980          osd.0      up   1.00000  1.00000
+ 1    hdd  0.00980          osd.1      up   1.00000  1.00000
+ 2    hdd  0.00980          osd.2      up   1.00000  1.00000
+```
+
+```bash
+ceph df
+ceph osd df tree
+ceph osd dump | grep ratio
+```
+
+Lab output (19.2.3), `osd df tree` shortened to one OSD
+
+```text
+ID  CLASS  WEIGHT   REWEIGHT  SIZE    RAW USE  DATA     OMAP     META     AVAIL    %USE   VAR   PGS  STATUS  TYPE NAME
+-1         0.02939         -  30 GiB  5.7 GiB  5.5 GiB    3 KiB  168 MiB   24 GiB  19.00  1.00    -          root default
+-3         0.02939         -  30 GiB  5.7 GiB  5.5 GiB    3 KiB  168 MiB   24 GiB  19.00  1.00    -              host vm
+ 0    hdd  0.00980   1.00000  10 GiB  1.9 GiB  1.8 GiB    1 KiB   56 MiB  8.1 GiB  19.00  1.00  244      up          osd.0
+MIN/MAX VAR: 1.00/1.00  STDDEV: 0
+```
+
+Lab output (19.2.3), from `ceph osd dump | grep ratio`
+
+```text
+full_ratio 0.95
+backfillfull_ratio 0.9
+nearfull_ratio 0.85
+```
+
+```bash
+ceph pg stat
+```
+
+Lab output (19.2.3)
+
+```text
+244 pgs: 244 active+clean; 1.8 GiB data, 5.7 GiB used, 24 GiB / 30 GiB avail
+```
+
+A muted check still shows in the output, and the status turns to `HEALTH_OK`. A script that compares only the first word
+misses the mute. Always read the text in the brackets.
+
+```bash
+ceph osd set noout
+ceph health detail
+ceph health mute OSDMAP_FLAGS 10m
+ceph health
+ceph health unmute OSDMAP_FLAGS
+ceph osd unset noout
+```
+
+Lab output (19.2.3), from `ceph health detail`
+
+```text
+HEALTH_WARN noout flag(s) set
+[WRN] OSDMAP_FLAGS: noout flag(s) set
+```
+
+Lab output (19.2.3), from `ceph health`
+
+```text
+HEALTH_OK (muted: OSDMAP_FLAGS(9m))
+```
+
 ## Example health read
 
 Run these in order, not as a single loop:

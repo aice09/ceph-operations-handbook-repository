@@ -93,20 +93,27 @@ radosgw-admin period get
 radosgw-admin zonegroup get --rgw-zonegroup=$ZG
 ```
 
-A healthy zone reports that metadata and data sync are caught up with the master. A zone that reports a growing shard
-backlog needs investigation before you change the period again ([RGW runbook](../../runbooks/rgw-issues.md)).
+Captured output of `radosgw-admin sync status` (the first command in the block):
 
-Illustrative output:
+Lab output (19.2.3):
 
 ```text
-          realm 3f2c6e9a-0000-4b3e-9e21-7a0000000001 (earth)
-      zonegroup 9c1b7d4e-0000-4f7a-8d32-6b0000000002 (us)
-           zone 0d5a1c2e-0000-4c8b-b0f4-1c0000000003 (us-west-1)
-   current time 2026-12-23T10:00:00Z
-zonegroup features enabled: resharding
+          realm a366d5cb-8d7e-47f7-958b-6e4c622abcf0 (prod)
+      zonegroup 910ec6c4-4106-4719-85b3-f1accc2d34df (eu)
+           zone 22fc3e8b-c20f-4ddf-ace6-189410f75a6c (eu-2)
   metadata sync syncing
-  data sync source: 1a7e9b1c-0000-4d66-a4b8-4f0000000004 (us-east-1)
+                full sync: 0/64 shards
+                incremental sync: 64/64 shards
+                metadata is caught up with master
+      data sync source: 79d9021d-6ce6-4cbf-8680-588a3df02f3b (eu-1)
+                        syncing
+                        full sync: 0/128 shards
+                        incremental sync: 128/128 shards
+                        data is caught up with source
 ```
+
+A healthy zone reports that metadata and data sync are caught up with the master. A zone that reports a growing shard
+backlog needs investigation before you change the period again ([RGW runbook](../../runbooks/rgw-issues.md)).
 
 ## Read-only and promotion
 

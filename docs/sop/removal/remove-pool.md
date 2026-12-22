@@ -145,6 +145,21 @@ Deleting the rule is a separate change. Do not include it in this change record 
 
 ## 10. Expected output
 
+`ceph osd pool rm` is the same command as `ceph osd pool delete`; `src/mon/MonCommands.h` lists both. Captured on a disposable 19.2.3 cluster, each gate refuses until its condition is met:
+
+Lab output (19.2.3), one refusal per gate, then success:
+
+```text
+$ ceph osd pool rm rbdpool
+Error EPERM: WARNING: this will *PERMANENTLY DESTROY* all data stored in pool rbdpool.  If you are *ABSOLUTELY CERTAIN* that is what you want, pass the pool name *twice*, followed by --yes-i-really-really-mean-it.
+$ ceph osd pool rm rbdpool rbdpool --yes-i-really-really-mean-it
+Error EPERM: pool deletion is disabled; you must first set the mon_allow_pool_delete config option to true before you can destroy a pool
+$ ceph osd pool rm rbdpool rbdpool --yes-i-really-really-mean-it
+Error EPERM: pool deletion is disabled; you must unset nodelete flag for the pool first
+$ ceph osd pool rm rbdpool rbdpool --yes-i-really-really-mean-it
+pool 'rbdpool' removed
+```
+
 ```text
 Illustrative output of ceph osd pool ls after the deletion
 device_health_metrics

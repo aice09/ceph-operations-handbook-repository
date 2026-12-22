@@ -48,6 +48,15 @@ PGID=1.4
 rados list-inconsistent-obj $PGID --format=json-pretty
 ```
 
+`Lab output (19.2.3)`: `ceph health detail` after one replica was overwritten on purpose:
+
+```text
+HEALTH_ERR 2 scrub errors; Possible data damage: 1 pg inconsistent
+[ERR] OSD_SCRUB_ERRORS: 2 scrub errors
+[ERR] PG_DAMAGED: Possible data damage: 1 pg inconsistent
+    pg 6.1a is active+clean+inconsistent, acting [0,1,2]
+```
+
 Illustrative output (abridged; the field names follow the troubleshooting guide):
 
 ```json
@@ -93,6 +102,15 @@ Confirm that the cause is not a disk that is still failing, then repair:
 
 ```bash
 ceph pg repair $PGID
+```
+
+`Lab output (19.2.3)`: the repair and the deep scrub that followed:
+
+```text
+6.1a repair starts
+6.1a repair 0 missing, 1 inconsistent objects
+6.1a repair 2 errors, 1 fixed
+6.1a deep-scrub ok
 ```
 
 `pg repair` overwrites the bad copies with the authoritative copy. For a replicated pool it marks the bad copy missing and

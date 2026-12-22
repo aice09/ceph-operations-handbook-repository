@@ -23,6 +23,26 @@ migration before any other security work counts.
 | [Hardening](hardening.md) | Network segmentation, admin key distribution, pool deletion guard, dashboard roles and password policy, cephadm SSH key. |
 | [RGW identity and policies](rgw-identity-and-policies.md) | Users and keys, accounts (Squid+), IAM API, STS and its CVE, bucket policies. |
 | [Audit and CVE tracking](audit-and-cve-tracking.md) | Audit channel, the 2026 CVEs with their fixed releases, unverified items, a tracking table. |
+| [Dashboard accounts](dashboard-accounts.md) | Dashboard users and roles, custom roles, password policy, lockout, audit, SSO. |
+| [Authentication troubleshooting](auth-troubleshooting.md) | Error messages from CephX, RBD, RGW and the dashboard, with their causes and checks. |
+
+## Which identity do I need?
+
+Three systems keep their own identities. A CephX key does not log in to the dashboard, and a dashboard account has no
+CephX key.
+
+| Request | System | Page |
+|---|---|---|
+| Mount an RBD image or a CephFS file system | CephX | [CephX users and caps](cephx-users-and-caps.md) |
+| Kubernetes needs storage | CephX, separate entities for the provisioner and the node plugin | [Ceph CSI security](../kubernetes/ceph-csi/security.md) |
+| Look at the cluster in a browser | Dashboard account with a role such as `read-only` | [Dashboard accounts](dashboard-accounts.md) |
+| An application writes objects with S3 | RGW user, with an access key and secret key | [RGW identity and policies](rgw-identity-and-policies.md) |
+| A login fails, or a permission is denied | Any of the above | [Authentication troubleshooting](auth-troubleshooting.md) |
+
+The OSDs never see an S3 user or a dashboard user. They see the CephX entity of the RGW daemon or the manager. If that
+daemon entity loses its capabilities, every S3 user fails at once.
+
+List each kind with `ceph auth ls` (prints keys), `ceph dashboard ac-user-show`, and `radosgw-admin user list`.
 
 Related sections:
 

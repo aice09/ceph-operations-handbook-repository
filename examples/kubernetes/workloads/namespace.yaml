@@ -1,0 +1,7 @@
+# Namespace for the workload examples, with baseline Pod Security enforcement. Kubernetes core API, not in src/: syntax only.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: storage-demo
+  labels:
+    pod-security.kubernetes.io/enforce: baseline

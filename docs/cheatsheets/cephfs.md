@@ -33,6 +33,24 @@ CLIENT=client.webapp
 | `ceph mds stat` | Short MDS summary. | SAFE |
 | `ceph fs subvolume ls <vol> [--group_name G]` | Subvolumes in a volume. | SAFE |
 
+```bash
+ceph fs status
+```
+
+Lab output (19.2.3), `ceph fs status`
+
+```text
+cephfs - 0 clients
+======
+RANK  STATE   MDS     ACTIVITY     DNS    INOS   DIRS   CAPS
+ 0    active   a   Reqs:    0 /s    15     16     14      0
+       POOL           TYPE     USED  AVAIL
+cephfs.cephfs.meta  metadata   168k  7781M
+cephfs.cephfs.data    data    12.0k  7781M
+```
+
+No standby line means that an MDS failure stops the file system.
+
 ## Filesystem and rank changes
 
 | Command | What it does | Class |
@@ -83,6 +101,22 @@ A path-restricted client also needs a mount path in the mount command. See
 | `ceph fs subvolume snapshot create <vol> <sub> <snap> [--group_name G]` | Snapshot of one subvolume. | CAUTION |
 | `ceph fs subvolume rm <vol> <sub>` | Deletes a subvolume and its data. Its effect on data and any trash handling are in the [subvolumes guide](../storage/cephfs/subvolumes.md). | CRITICAL (see danger commands) |
 
+```bash
+ceph fs subvolume getpath cephfs app
+ceph fs subvolume snapshot ls cephfs app
+```
+
+Lab output (19.2.3), from `getpath` and `snapshot ls`
+
+```text
+/volumes/_nogroup/app/6af78ce3-1569-4b36-94a4-668ebab12e19
+[
+    {
+        "name": "s1"
+    }
+]
+```
+
 ## Filesystem snapshots
 
 Snapshots are made with the POSIX `.snap` directory: `mkdir /mnt/cephfs/dir/.snap/before-upgrade`. Removing a snapshot
@@ -90,6 +124,22 @@ is `rmdir` on the same path. Check [snapshots](../storage/cephfs/snapshots.md) f
 `allow_new_snaps` requirement.
 
 ## Health
+
+Scrub one file system tree on the MDS. This runs in the background and returns at once:
+
+```bash
+ceph tell mds.cephfs:0 scrub start / recursive
+```
+
+Lab output (19.2.3), from `scrub start`
+
+```json
+{
+    "return_code": 0,
+    "scrub_tag": "da692593-1881-44cf-8cbe-e396f6cb154e",
+    "mode": "asynchronous"
+}
+```
 
 MDS health messages are listed in the upstream [health messages](https://docs.ceph.com/en/umbrella/cephfs/health-messages/)
 page. The Prometheus alerts for filesystems (`CephFilesystemDegraded`, `CephFilesystemOffline`,

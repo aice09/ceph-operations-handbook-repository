@@ -95,6 +95,21 @@ ceph osd out $OSD_ID
 while ! ceph osd safe-to-destroy $OSD_ID; do sleep 60; done
 ```
 
+`Lab output (19.2.3)`: the drain loop on a lab OSD, which was still busy at first:
+
+```text
+Error EBUSY: OSD(s) 3 have 150 pgs currently mapped to them.
+marked out osd.3.
+Error EBUSY: OSD(s) 3 have 44 pgs currently mapped to them.
+OSD(s) 3 are safe to destroy without reducing data durability.
+```
+
+`Lab output (19.2.3)`: `ceph osd safe-to-destroy` on an OSD whose PGs were still peering. The answer is an error, not a yes:
+
+```text
+Error EAGAIN: OSD(s) 2 have no reported stats, and not all PGs are active+clean; we cannot draw any conclusions.
+```
+
 If the OSD is already `down` and cannot be restarted, skip to Step 3. `safe-to-destroy` will not return success while
 the PGs have no other copy.
 
@@ -126,6 +141,15 @@ OSD_ID  HOST         STATE                    PG_COUNT  REPLACE  FORCE  STARTED_
 ```
 
 Wait until the state is `done, waiting for purge` and PG_COUNT is 0.
+
+`Lab output (19.2.3)`: `ceph osd tree` after the OSD was destroyed. The ID and the CRUSH position stay in the map:
+
+```text
+ID  CLASS  WEIGHT   TYPE NAME      STATUS     REWEIGHT  PRI-AFF
+-3         0.02939      host vm
+ 1    hdd  0.00980          osd.1         up   1.00000  1.00000
+ 2    hdd  0.00980          osd.2  destroyed   1.00000  1.00000
+```
 
 ### Step 4 — Remove the old data from the device
 
@@ -165,10 +189,43 @@ ceph osd destroy $OSD_ID --yes-i-really-mean-it   # only if the OSD is not alrea
 ceph-volume lvm create --bluestore --data /dev/sdb --osd-id $OSD_ID
 ```
 
+`Lab output (19.2.3)`: `ceph osd destroy` on an OSD that still held PGs. The guard refuses until the flag is given:
+
+```text
+$ ceph osd destroy 2
+Error EBUSY: OSD(s) 2 have 120 pgs currently mapped to them.
+You can proceed by passing --force, but be warned that this will likely mean real, permanent data loss.
+$ ceph osd destroy 2 --yes-i-really-mean-it
+destroyed osd.2
+```
+
 `ceph osd destroy` removes the OSD's cephx key and config-key data, and makes the old data unreadable. Use it only after
 Step 3 completed for this OSD, never on a healthy OSD you still want.
 
 `ceph osd purge` is different: it also removes the OSD ID and its CRUSH position. This runbook does not use purge, because a replacement must keep the ID.
+
+### Shared DB or WAL device
+
+When a failed device holds the DB or WAL of several OSDs, replacing it destroys all of them. The orchestrator asks first and
+lists the OSDs that will be destroyed:
+
+```bash
+HOST=ceph-osd-01
+DEV=/dev/nvme0n1
+ceph orch device replace $HOST $DEV
+```
+
+Illustrative output (the first answer, before the flag is given; the wording is the one the cephadm module raises):
+
+```text
+Error EINVAL: /dev/nvme0n1 is a shared device.
+Replacing /dev/nvme0n1 implies destroying OSD(s): ['0', '1'].
+Please, *be very careful*, this can be a very dangerous operation.
+If you know what you are doing, pass --yes-i-really-mean-it
+```
+
+Compare the listed OSDs with your list, and only then repeat the command with `--yes-i-really-mean-it`. The check comes from the
+cephadm module of 21.2.2. Each listed OSD then follows the procedure in Step 3 for that OSD.
 
 ## 10. Expected output
 
@@ -180,6 +237,17 @@ ID  CLASS  WEIGHT   TYPE NAME          STATUS  REWEIGHT  PRI-AFF
 ```
 
 Backfill of the new OSD appears in `ceph -s` as `misplaced` or `degraded` objects, then clears.
+
+`Lab output (19.2.3)`: `ceph -s` while the replacement OSD backfilled:
+
+```text
+    pgs:     160/783 objects degraded (20.434%)
+             72 active+undersized
+             63 peering
+             48 active+undersized+degraded
+  io:
+    recovery: 11 MiB/s, 0 keys/s, 18 objects/s
+```
 
 ## 11. Validation
 

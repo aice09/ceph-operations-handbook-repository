@@ -81,6 +81,12 @@ Read the log for the cause (bad configuration, port in use, missing keyring). Fi
 ceph orch daemon restart rgw.default.ceph-rgw-01.abcdef
 ```
 
+`Lab output (19.2.3)`: a `curl` probe of the gateway's port 8040 on a stopped gateway:
+
+```text
+curl: (7) Failed to connect to 127.0.0.1 port 8040 after 0 ms: Couldn't connect to server
+```
+
 The troubleshooting guide notes a stale admin socket from a different user can stop the daemon from starting. Remove the
 stale socket on the host only after you confirm no gateway runs with it.
 

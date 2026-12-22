@@ -58,6 +58,14 @@ ceph mds stat
 ceph orch ps --daemon-type mds
 ```
 
+`Lab output (19.2.3)`: `ceph health detail` on a file system with its only MDS gone:
+
+```text
+HEALTH_ERR 1 filesystem is degraded; 1 filesystem is offline
+[ERR] MDS_ALL_DOWN: 1 filesystem is offline
+    fs cephfs is offline because no MDS is active for it.
+```
+
 Show the MDS operations in flight on a daemon (run on its host, or through `cephadm shell`):
 
 ```bash
@@ -78,6 +86,20 @@ Health codes and their meaning are listed in the CephFS health messages referenc
 - `MDS_ALL_DOWN`, `MDS_UP_LESS_THAN_MAX`, `FS_DEGRADED`: ranks are not active.
 - `MDS_DAMAGE`, or `mds rank(s) ... are damaged`: metadata damage on a rank.
 - `MDS_CLIENTS_LAGGY`, `MDS_HEALTH_CLIENT_LATE_RELEASE`: clients are not releasing capabilities.
+
+`MDS_INSUFFICIENT_STANDBY` means the file system asks for more standby MDS daemons than are running. The count is set
+with `standby_count_wanted`. Setting it to 1 is a configuration change, and it raises the warning at once when no standby exists:
+
+```bash
+ceph fs set cephfs standby_count_wanted 1
+```
+
+`Lab output (19.2.3)`: the warning after that change, on a file system with one MDS and no standby:
+
+```text
+[WRN] MDS_INSUFFICIENT_STANDBY: insufficient standby MDS daemons available
+    have 0; want 1 more
+```
 
 ## Remediation
 
@@ -133,6 +155,18 @@ Before any of them, run the export and the first-damage check from the disaster 
 
 ```bash
 cephfs-journal-tool journal export backup.bin
+cephfs-journal-tool --rank=cephfs:0 journal inspect
+```
+
+`Lab output (19.2.3)`: `journal inspect` on a rank whose journal was damaged in replay:
+
+```text
+RANK  STATE   MDS
+ 0    replay   a
+$ cephfs-journal-tool --rank=cephfs:0 journal inspect
+Overall journal integrity: DAMAGED
+Corrupt regions:
+  0x401d63-ffffffffffffffff
 ```
 
 The disaster recovery page for data-pool damage describes `cephfs-data-scan pg_files` to find the files in lost PGs. That

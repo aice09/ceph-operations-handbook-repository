@@ -1,0 +1,35 @@
+# Write, read back, compare, delete through RGW. Exit 0 means credentials, DNS, TLS and bucket work. Uses the Secret and ConfigMap from bucket-access.yaml. Image tag and aws s3 flags are not in src/: UNVERIFIED (check with aws s3 help).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s3-validate
+  namespace: storage-demo
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: check
+          image: docker.io/amazon/aws-cli:2.31.0
+          command:
+            - sh
+            - -euc
+            - |
+              key="validate/$HOSTNAME"
+              printf 'ceph-rgw-check' > /tmp/in
+              aws --endpoint-url "$S3_ENDPOINT" s3 cp /tmp/in "s3://$BUCKET_NAME/$key"
+              aws --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$BUCKET_NAME/$key" /tmp/out
+              test "$(cat /tmp/in)" = "$(cat /tmp/out)"
+              aws --endpoint-url "$S3_ENDPOINT" s3 rm "s3://$BUCKET_NAME/$key"
+              echo OK
+          env:
+            - {name: HOME, value: /tmp}
+          envFrom:
+            - configMapRef: {name: orders-backup}
+            - secretRef: {name: orders-backup}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}

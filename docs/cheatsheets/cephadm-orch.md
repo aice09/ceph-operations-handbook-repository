@@ -36,6 +36,24 @@ Command names below come from `src/pybind/mgr/orchestrator/module.py` and `src/p
 | `ceph cephadm check-host <host>` | Runs host checks for cephadm prerequisites. | SAFE |
 | `ceph cephadm config-check status` | Whether configuration checks are enabled. | SAFE |
 
+On a host, `cephadm check-host` runs the same prerequisite checks without the orchestrator. Lab output (19.2.3), on a host with
+no time service:
+
+```bash
+sudo cephadm check-host
+```
+
+```text
+docker (/usr/bin/docker) is present
+systemctl is present
+lvcreate is present
+No time sync service is running; checked for ['chrony.service', 'chronyd.service', 'systemd-timesyncd.service', 'ntpd.service', 'ntp.service', 'ntpsec.service', 'openntpd.service', 'timemaster.service']
+ERROR: No time synchronization is active
+```
+
+The check reports `ERROR: No time synchronization is active`. Start a time service on that host and run the check again
+before you add the host to the cluster.
+
 ## Pausing the orchestrator
 
 | Command | What it does | Class |

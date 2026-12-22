@@ -92,6 +92,25 @@ The RBD provisioner flattens images whose clone chain is too deep. The chart val
 
 A flatten copies the whole image, so it costs time and capacity. Plan snapshot schedules to stay well under the limits.
 
+A direct clone leaves a `-temp` image between the source and the clone. Check the chain with `rbd children`:
+
+```bash
+POOL=kubernetes
+IMAGE=csi-vol-REPLACE_WITH_SOURCE_UUID
+rbd children --all "$POOL/$IMAGE"
+```
+
+Lab output (19.2.3):
+
+```text
+$ rbd children --all kubernetes/csi-vol-1eb6ca65-3c41-4b9e-8e11-816f8ead1f94
+kubernetes/csi-snap-6657407c-0dec-4f22-afe8-557809fdf269
+kubernetes/csi-vol-69c59648-5af3-4952-b26c-482c4fd1aa7b-temp
+```
+
+The snapshot is an image. The `-temp` image belongs to the clone and must not be removed by hand. Kubernetes lets you delete
+the source claim first: the image then waits in the RBD trash for its children.
+
 ## CephFS snapshots
 
 CephFS snapshots use the same classes and restore flow with `driver: cephfs.csi.ceph.com`. The CephFS

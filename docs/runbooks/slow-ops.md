@@ -56,6 +56,15 @@ cephadm shell --name osd.$OSD_ID -- ceph daemon osd.$OSD_ID dump_ops_in_flight
 cephadm shell --name osd.$OSD_ID -- ceph daemon osd.$OSD_ID dump_historic_ops
 ```
 
+`Lab output (19.2.3)`: osd.1 was frozen, yet osd.0 and osd.2 raised the warning. The `SLOW_OPS` line and an in-flight op from osd.0:
+
+```text
+[WRN] SLOW_OPS: 0 slow ops, oldest one blocked for 44 sec, daemons [osd.0,osd.2] have slow ops.
+            "description": "osd_op(client.4377.0:3 6.1b ... write 0~65536 ...)",
+            "age": 48.650698525000003,
+                "flag_point": "waiting for sub ops",
+```
+
 Look at the `flag_point` and `age` fields. A request stuck in `waiting for sub ops` is waiting on a peer OSD, not on
 its own disk. A request stuck in a device-level flag points to the disk. The troubleshooting guide describes the states
 in detail.

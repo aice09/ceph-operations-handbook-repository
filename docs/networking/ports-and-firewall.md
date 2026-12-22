@@ -115,6 +115,39 @@ The dashboard documentation points to Prometheus on 9283 and Node Exporter on 91
 
 Other gateways (SMB, NVMe-oF, Jaeger, and so on) have their own ports in their service specification. Check their pages.
 
+### Monitor lookup through DNS
+
+Without `mon_host` in `ceph.conf`, a client looks up the SRV record `_ceph-mon._tcp` in its DNS search domain. The service
+name comes from `mon_dns_srv_name`, whose default is `ceph-mon`. Upstream example, with the search domain `example.com`:
+
+```text
+_ceph-mon._tcp.example.com. 60 IN SRV 10 20 6789 mon1.example.com.
+_ceph-mon._tcp.example.com. 60 IN SRV 10 30 6789 mon2.example.com.
+_ceph-mon._tcp.example.com. 60 IN SRV 20 50 6789 mon3.example.com.
+```
+
+The target names must lie in the same domain as the SRV record. To use a domain that is not the host's search domain, add
+it to the service name: `mon_dns_srv_name = ceph-mon_other.net`. Test with an empty configuration file, so that no
+`mon_host` setting is read:
+
+```bash
+printf '[global]\n' > ./srv.conf
+ceph -c ./srv.conf -n client.admin -k /etc/ceph/ceph.client.admin.keyring mon stat
+```
+
+Lab output (19.2.3), for a target outside the domain
+
+```text
+unable to get monitor info from DNS SRV with service name: ceph-mon
+resolved target not in search domain: mon.other.net / .example.com
+monclient: get_monmap_and_config cannot identify monitors to contact
+```
+
+> **UNVERIFIED** — the kernel clients do not do this SRV lookup themselves; `mount.ceph` and `rbd` resolve monitors in user
+> space. Test your mounts, including `/etc/fstab` at boot, before you remove `mon_host`.
+
+Upstream: [looking up monitors through DNS](https://docs.ceph.com/en/umbrella/rados/configuration/mon-lookup-dns/).
+
 ## 10. Procedure
 
 ### Step 1 — Use what cephadm already opens

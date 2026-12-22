@@ -48,6 +48,30 @@ IMG=$POOL/vm-disk-01
 
 `rbd bench --io-type write` writes to the image and destroys whatever is on it. Use a throwaway image only.
 
+```bash
+rbd ls -l vms
+rbd info vms/disk1
+rbd status vms/disk1
+```
+
+Lab output (19.2.3), `rbd info` and `rbd status`
+
+```text
+rbd image 'disk1':
+	size 1 GiB in 256 objects
+	order 22 (4 MiB objects)
+	snapshot_count: 0
+	id: 106618b81272
+	block_name_prefix: rbd_data.106618b81272
+	format: 2
+	features: layering, exclusive-lock, object-map, fast-diff, deep-flatten
+	op_features:
+	flags:
+Watchers: none
+```
+
+`flags: object map invalid` needs `rbd object-map rebuild`. Run the rebuild only with no clients on the image.
+
 ## Snapshots and clones
 
 | Command | What it does | Class |
@@ -63,6 +87,21 @@ IMG=$POOL/vm-disk-01
 | `rbd snap rm "$IMG@S"` | Removes a snapshot. Data of the snapshot is lost for good. | CRITICAL (see danger commands) |
 | `rbd snap rollback "$IMG@S"` | Replaces the image contents with the snapshot. | CRITICAL (see danger commands) |
 
+```bash
+rbd snap protect vms/disk1@before-update
+rbd clone vms/disk1@before-update vms/disk1-test
+rbd children vms/disk1@before-update
+rbd snap ls vms/disk1
+```
+
+Lab output (19.2.3), `rbd children` and `rbd snap ls`
+
+```text
+vms/clone1
+SNAPID  NAME  SIZE   PROTECTED  TIMESTAMP
+     3  s1    1 GiB  yes        Tue Dec 22 18:09:23 2026
+```
+
 ## Trash
 
 Trash is the safer delete. Moving an image to trash keeps its data until it is purged.
@@ -73,6 +112,20 @@ Trash is the safer delete. Moving an image to trash keeps its data until it is p
 | `rbd trash ls [pool]` | Lists trashed images with their IDs. | SAFE |
 | `rbd trash restore <pool>/<id>` | Brings a trashed image back. | CAUTION |
 | `rbd trash purge` | Deletes every trashed image that is not protected. | CRITICAL (see danger commands) |
+
+```bash
+rbd trash mv vms/clone1
+rbd trash ls vms
+IMAGE_ID=1342d18322f5
+rbd trash restore -p vms "$IMAGE_ID"
+```
+
+Lab output (19.2.3), captured with the trash commands above
+
+```text
+Watchers: none
+1342d18322f5 clone1
+```
 
 ## Mapping, locks and watchers
 

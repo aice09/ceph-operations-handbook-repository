@@ -76,22 +76,17 @@ In `ceph tell $PGID query`, look at the `recovery_state` section:
 - `down_osds_we_would_probe` lists the down OSDs that the PG needs to check.
 - `blocked` gives the reason in words.
 
-Illustrative output (abridged):
+`Lab output (19.2.3)`: `ceph health detail`, then the `recovery_state` excerpt of a `down` PG from the saved query:
 
-```json
-{
-  "state": "down+peering",
-  "recovery_state": [
-    {
-      "name": "Started/Primary/Peering",
-      "blocked": "peering is blocked due to down osds",
-      "down_osds_we_would_probe": [1],
-      "peering_blocked_by": [
-        {"osd": 1, "current_lost_at": 0, "comment": "starting or marking this osd lost may let us proceed"}
-      ]
-    }
-  ]
-}
+```text
+[WRN] PG_AVAILABILITY: Reduced data availability: 1 pg down
+    pg 9.0 is down, acting [1,2]
+
+  "blocked": "peering is blocked due to down osds",
+  "down_osds_we_would_probe": [ 0 ],
+  "peering_blocked_by": [
+    { "osd": 0,
+      "comment": "starting or marking this osd lost may let us proceed"
 ```
 
 If the state is `stale`, the primary OSD stopped reporting. Find the last acting set in `ceph health detail` and check
@@ -105,6 +100,28 @@ ceph osd find osd.$OSD_ID
 ceph orch ps --daemon-type osd | grep "osd.$OSD_ID "
 cephadm logs --name osd.$OSD_ID
 dmesg -T | tail -n 100
+```
+
+## Stuck PGs by state
+
+A PG is reported as stuck when it stays in a non-final state longer than `mon_pg_stuck_threshold` (60 s). `peering`,
+`activating` and `stale` block I/O. `unclean` alone does not.
+
+```bash
+ceph pg dump_stuck inactive
+ceph pg dump_stuck unclean
+ceph pg dump_stuck stale
+ceph osd blocked-by
+```
+
+`ceph osd blocked-by` counts how many PGs wait for each OSD. The highest number is the suspect.
+
+`Lab output (19.2.3)`: osd.1 frozen, but still marked up:
+
+```text
+[WRN] PG_AVAILABILITY: Reduced data availability: 4 pgs inactive, 4 pgs peering
+    pg 3.a is stuck peering for 97s, current state peering, last acting [0,1,2]
+    pg 3.c is stuck peering for 97s, current state peering, last acting [0,1,2]
 ```
 
 ## Remediation
@@ -138,6 +155,20 @@ ceph osd lost $OSD_ID --yes-i-really-mean-it
 ceph tell $PGID query
 ```
 
+`Lab output (19.2.3)`: `ceph osd lost` on the only copy of a value, then reads from the same object:
+
+```text
+$ ceph osd lost 0 --yes-i-really-mean-it
+marked osd lost in epoch 123
+$ rados -p unf get o1 -
+v2-1
+# osd.0 started again: the older value wins
+$ rados -p unf get o1 -
+v2-1
+$ ceph health detail
+HEALTH_OK
+```
+
 Consequence: writes that were only on this OSD are lost. Objects can show as `unfound` next; continue in
 [unfound objects](unfound-objects.md).
 
@@ -147,11 +178,40 @@ Use only when R1 to R3 are not possible, the pool owners agree that the PG's con
 restored from backup or re-populated.
 
 ```bash
-ceph osd force-create-pg $PGID
+ceph osd force-create-pg $PGID --yes-i-really-mean-it
 ```
+
+`Lab output (19.2.3)`:
+
+```text
+Error EPERM: This command will recreate a lost (as in data lost) PG with data in it, such that the cluster will give up
+ever trying to recover the lost data. ...
+pg  now creating, ok
+9.0        0         0          0        0      0            0           0    0         0  active+clean
+```
+
+> **UNVERIFIED** — the lab transcript shows an `EPERM` guard message before `pg now creating`. The monitor source for
+> this command is not in the scratch source tree, so the exact condition behind that message is not confirmed.
 
 Consequence: the PG is created empty. Every object in it is lost. Clients that expected those objects receive "not
 found", not stale data.
+
+### R5 — PGs stuck in one state (non-destructive)
+
+- **peering:** restart the OSD that `ceph osd blocked-by` names, one at a time, after `ceph osd ok-to-stop $OSD_ID`. If the
+  suspect changes from one PG to the next, test the cluster network with full-size packets (9000-byte MTU; 8972 bytes of
+  payload plus headers): `ping -M do -s 8972 -c 3 $PEER`. A mismatch lets small heartbeats through and stops large peering
+  messages. Then kick one PG: `ceph pg repeer $PGID`.
+- **activating:** the OSD refuses new PGs above `mon_max_pg_per_osd` times `osd_max_pg_per_osd_hard_ratio`. This happens after a
+  host failure or a large `pg_num` increase. Check `ceph osd df` and `ceph config get mon mon_max_pg_per_osd`. The default is
+  250 in 19.2 and 20.2 and 500 in 21.2. Raising it is a bridge only: reduce PGs or add OSDs afterwards.
+- **stale or unknown:** if the OSDs are up but every PG looks stale or unknown, the manager is the problem: `ceph mgr fail`.
+  If only some PGs are stale, start their last acting OSDs.
+- **undersized, remapped, never clean:** CRUSH cannot find enough failure domains. Compare the host count with the pool size,
+  and look for a reweight below 1, missing device classes or a rule that points to an empty root:
+  `ceph osd tree`, `ceph osd pool get $POOL crush_rule`, `ceph osd crush rule dump`. See
+  [pools and CRUSH](../storage/pools-and-crush.md).
+- **backfill_wait for days:** not stuck, only slow. See [degraded recovery](degraded-recovery.md).
 
 ## Validation
 

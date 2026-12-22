@@ -57,6 +57,17 @@ ceph tell mon.ID mon_status
 Replace `ID` with the monitor's name. `mon_status` answers even without quorum, and reports the state (`leader`, `peon`,
 `probing`, `electing`) and the monitor map it knows. Run it for each monitor and compare.
 
+`Lab output (19.2.3)`: a cluster that lost its majority. `ceph -s` timed out, and `mon_status` through the admin socket reported `probing`:
+
+```text
+$ ceph -s --connect-timeout 8
+timed out
+$ ceph daemon mon.lab1 mon_status
+    "state": "probing",
+    "quorum": [],
+    "outside_quorum": [ "lab1" ],
+```
+
 From a monitor host, check that the other monitors are reachable on the msgr2 and legacy ports:
 
 ```bash

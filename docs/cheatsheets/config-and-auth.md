@@ -51,6 +51,66 @@ ceph config rm "$WHO" debug_osd
 Check the result with `ceph config get "$WHO" debug_osd`. Not every option applies at runtime; `ceph config help`
 says whether a restart is needed.
 
+```bash
+ceph config help osd_max_backfills
+```
+
+Lab output (19.2.3), shortened
+
+```text
+osd_max_backfills - Maximum number of concurrent local and remote backfills or recoveries per OSD
+  (uint, advanced)
+  Default: 1
+  Can update at runtime: true
+  Services: [osd]
+  See also: [osd_mclock_override_recovery_settings]
+```
+
+`Can update at runtime: false` means that the daemon needs a restart.
+
+```bash
+ceph config get osd.0
+```
+
+Lab output (19.2.3)
+
+```text
+WHO    MASK  LEVEL     OPTION     VALUE  RO
+osd.0        advanced  debug_osd  5/5
+```
+
+The monitor checks the name and the range of a value. In the lab, `ceph config set osd osd_memory_target 512M` failed
+with `EINVAL`, because the minimum is 939524096 bytes. A typing error in the option name fails too.
+
+```bash
+ceph config log 3
+```
+
+Lab output (19.2.3)
+
+```text
+--- 9 --- 2026-12-22T18:08:59.647876+0000 ---
++ osd.0/debug_osd = 5/5
+--- 8 --- 2026-12-22T18:06:04.010057+0000 ---
+- mgr/mgr/prometheus/exclude_perf_counters = false
+```
+
+`ceph config reset 0` empties the whole database. In the lab this moved the dashboard and the metrics endpoint back to
+their default ports. To undo one change, use `ceph config set` or `ceph config rm`.
+
+```bash
+ceph config generate-minimal-conf | sudo tee /etc/ceph/ceph.conf
+```
+
+Lab output (19.2.3)
+
+```text
+# minimal ceph.conf for f1eee601-5959-4891-b4d7-a0b80f1ef32d
+[global]
+	fsid = f1eee601-5959-4891-b4d7-a0b80f1ef32d
+	mon_host = [v2:127.0.0.1:3370/0,v1:127.0.0.1:6779/0]
+```
+
 ## Runtime debug and daemon settings
 
 | Command | What it does | Class |

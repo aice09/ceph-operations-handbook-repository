@@ -158,6 +158,39 @@ Repeat steps 1 to 4 for each host. Record the start and end of each reboot in th
 
 ## 10. Expected output
 
+The three captured blocks below come from a disposable Ceph 19.2.3 test cluster, not from the upstream docs. They show what `ceph osd ok-to-stop`, `ceph mon ok-to-stop` and the health output report while a daemon is down with `noout` set. A refusal means stop and wait; it is not an error to work around.
+
+Lab output (19.2.3), one of three OSDs stopped with `noout` on it:
+
+```text
+[WRN] OSD_DOWN: 1 osds down
+    osd.2 (root=default,host=vm) is down
+[WRN] OSD_FLAGS: 1 OSDs or CRUSH {nodes, device-classes} have {NOUP,NODOWN,NOIN,NOOUT} flags set
+    osd.2 has flags noout
+[WRN] PG_DEGRADED: Degraded data redundancy: 2228/6684 objects degraded (33.333%), 128 pgs degraded
+$ ceph osd ok-to-stop 1
+Error EBUSY: unsafe to stop osd(s) at this time (244 PGs are or would become offline)
+```
+
+Lab output (19.2.3), `size 3`, `min_size 2`, three OSDs. One may stop, two may not:
+
+```text
+$ ceph osd ok-to-stop 2
+{"ok_to_stop":true,"osds":[2],"num_ok_pgs":244,"num_not_ok_pgs":0,"ok_become_degraded":["1.0","2.0",...]}
+$ ceph osd ok-to-stop 1 2
+{"ok_to_stop":false,"osds":[1,2],"num_ok_pgs":0,"num_not_ok_pgs":244,"bad_become_inactive":["1.0","2.0",...]}
+Error EBUSY: unsafe to stop osd(s) at this time (244 PGs are or would become offline)
+```
+
+Lab output (19.2.3), three MONs:
+
+```text
+$ ceph mon ok-to-stop b
+quorum should be preserved (c,lab1) after stopping [b]
+$ ceph mon ok-to-stop b c
+Error EBUSY: not enough monitors would be available (lab1) after stopping mons [b,c]
+```
+
 ```text
 Illustrative output of ceph osd set-group noout ceph-osd-04
 set noout group for ceph-osd-04

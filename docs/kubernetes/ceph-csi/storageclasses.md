@@ -27,6 +27,16 @@ standalone manifests are in [`examples/kubernetes/ceph-csi`](../../../examples/k
 | `volumeNamePrefix` | no | Image name prefix. Default `csi-vol-`. |
 | `snapshotNamePrefix` | no | Snapshot name prefix. Default `csi-snap-`. |
 | `imageFeatures` | no | Comma-separated list of `layering`, `journaling`, `exclusive-lock`, `object-map`, `fast-diff`, `deep-flatten`. `deep-flatten` is added for clones. |
+
+Features depend on each other: `exclusive-lock` ← `object-map` ← `fast-diff`. Setting `fast-diff` alone is refused by the
+driver. Lab output (19.2.3):
+
+```text
+InvalidArgument desc = feature fast-diff requires object-map to be set
+```
+
+Use `layering,exclusive-lock,object-map,fast-diff,deep-flatten` for quick `rbd du` and incremental exports, or `layering` only
+if a node kernel lacks a feature.
 | `mkfsOptions` | no | Replaces the default `mkfs` options for the filesystem (ext4 default `-m0 -Enodiscard,lazy_itable_init=1,lazy_journal_init=1`; xfs default `-K`). |
 | `mounter` | no | `rbd-nbd` uses the NBD mounter on nodes with `rbd-nbd` and `nbd`. Default is krbd. |
 | `tryOtherMounters` | no | Fall back to another mounter if the first fails (krbd to rbd-nbd). |

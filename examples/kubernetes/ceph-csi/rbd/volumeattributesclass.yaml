@@ -1,0 +1,11 @@
+# krbd QoS through cgroup v2 io.max. Checked against src/ceph-csi/docs/volumeattributesclass.md and examples/rbd/volumeattributesclass-cgroup.yaml. Needs Kubernetes 1.34+. Needs csi.storage.k8s.io/controller-modify-secret-name/-namespace in the StorageClass (csi-rbd-sc in this directory does not set them). Pods must restart to apply new limits. README rates RBD QoS by VolumeAttributesClass Alpha (>= v3.17.0).
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: rbd-standard
+driverName: rbd.csi.ceph.com
+parameters:
+  maxReadIops: "2000"
+  maxWriteIops: "1000"
+  maxReadBps: "209715200"
+  maxWriteBps: "104857600"

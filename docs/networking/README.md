@@ -19,3 +19,5 @@ the public network or monitor addresses.
 | [Messenger v2 and connection modes](msgr2-and-encryption.md) | msgr1 and msgr2, `crc` and `secure` modes, their options | CAUTION |
 | [Network troubleshooting](network-troubleshooting.md) | Read-only checks for addresses, reachability, messenger | SAFE |
 | [Change the public network or monitor addresses](change-public-network.md) | Monitor address change by one-at-a-time or by monmap | CRITICAL |
+| [Bonding, VLANs, bridges and MTU](bonding-vlan-mtu.md) | Bond modes, Netplan and NetworkManager examples, jumbo frames and MTU tests | CAUTION |
+| [RDMA, RoCE, InfiniBand and DPDK](rdma-roce.md) | Status of the non-TCP messengers, their options, IPoIB, NFS over RDMA | SAFE |

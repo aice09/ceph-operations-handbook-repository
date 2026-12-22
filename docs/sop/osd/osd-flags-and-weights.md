@@ -136,6 +136,13 @@ ceph balancer eval
 ceph balancer mode upmap
 ```
 
+`Lab output (19.2.3)`: `ceph balancer status` in upmap mode, once the balancer had no further gain to find:
+
+```text
+    "mode": "upmap",
+    "optimize_result": "Unable to find further optimization, or pool(s) pg_num is decreasing, or distribution is already perfect",
+```
+
 > **UNVERIFIED** — the exact command that re-enables a stopped balancer (`ceph balancer on` is used in common
 > practice but does not appear in the 21.2.2 balancer page). Check `ceph balancer --help` on a test cluster.
 

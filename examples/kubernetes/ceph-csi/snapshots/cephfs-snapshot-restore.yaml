@@ -1,0 +1,44 @@
+# Restore a CephFS snapshot two ways. Snapshot class from ceph-csi/cephfs/volumesnapshotclass.yaml; source PVC shared-content from ceph-csi/cephfs/shared-app.yaml. Writable restore is a clone (data copy, time grows with size). ReadOnlyMany is the shallow read-only path (src/ceph-csi/docs/design/proposals/cephfs-snapshot-backed-volumes.md; ROX is Alpha in the README). VolumeSnapshot and PVC dataSource fields checked against src/snapshotter CRDs and the ceph-csi examples.
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: shared-content-snap
+  namespace: storage-demo
+spec:
+  volumeSnapshotClassName: csi-cephfsplugin-snapclass
+  source:
+    persistentVolumeClaimName: shared-content
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-content-restore
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: shared-content-snap
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-content-view
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: shared-content-snap
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 10Gi

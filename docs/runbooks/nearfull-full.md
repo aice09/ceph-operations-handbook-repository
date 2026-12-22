@@ -57,6 +57,30 @@ ceph osd df tree
 ceph osd dump | grep -E "full_ratio|backfillfull_ratio|nearfull_ratio"
 ```
 
+`Lab output (19.2.3)`: `ceph health detail` and `ceph df` on a lab pool that filled up:
+
+```text
+HEALTH_ERR 3 full osd(s); 9 pool(s) full
+[ERR] OSD_FULL: 3 full osd(s)
+    osd.0 is full
+[WRN] POOL_FULL: 9 pool(s) full
+    pool 'rbd' is full (no space)
+
+POOL    ID  PGS   STORED  OBJECTS     USED   %USED  MAX AVAIL
+rbd      6   32  160 MiB       45  480 MiB  100.00        0 B
+```
+
+`Lab output (19.2.3)`: the health lines with the ratios lowered on purpose to provoke the nearfull state:
+
+```text
+[WRN] OSD_NEARFULL: 3 nearfull osd(s)
+    osd.0 is near full
+[WRN] OSD_BACKFILLFULL: 2 backfillfull osd(s)
+    osd.1 is backfill full
+[WRN] POOL_BACKFILLFULL: 9 pool(s) backfillfull
+    pool 'rbd' is backfillfull
+```
+
 Read `ceph osd df tree`: find the OSDs with the highest `%USE`, and whether they share a host or a CRUSH bucket. Read
 `ceph df`: see which pools use the space and their quotas.
 
@@ -101,6 +125,13 @@ Restore the original value afterwards with the same command and the recorded rat
 The backfillfull threshold can be set the same way with `ceph osd set-backfillfull-ratio`, and the nearfull threshold with
 `ceph osd set-nearfull-ratio`. The health-check reference warns that the thresholds must stay in order: nearfull below
 backfillfull, backfillfull below full.
+
+`Lab output (19.2.3)`: the warning after a backfillfull ratio was set below nearfull. The monitor raised it:
+
+```text
+[ERR] OSD_OUT_OF_ORDER_FULL: full ratio(s) out of order
+    backfillfull_ratio (0.015) < nearfull_ratio (0.96), increased
+```
 
 ### R4 — Pool quota
 

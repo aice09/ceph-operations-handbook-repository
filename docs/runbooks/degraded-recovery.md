@@ -97,6 +97,23 @@ ceph config set osd osd_max_backfills 2
 ceph config rm osd osd_max_backfills
 ```
 
+`Lab output (19.2.3)`: the throttles on a lab OSD with the mClock scheduler. A plain `config set` of a throttle was reverted until the override flag was on:
+
+```text
+$ ceph config set osd osd_max_backfills 5
+$ ceph config show osd.0 osd_max_backfills
+1
+# OSD log
+maybe_override_options_for_qos Removing Key: osd_max_backfills for osd from Mon db
+log [WRN] : Change to osd_max_backfills on osd.0 did not take effect. Enable osd_mclock_override_recovery_settings before setting this option.
+
+$ ceph config set osd osd_recovery_sleep_hdd 0.5
+$ ceph config show osd.0 osd_recovery_sleep_hdd
+0.000000
+$ ceph config dump
+osd          advanced  osd_recovery_sleep_hdd              0.500000
+```
+
 The option names are documented in the OSD configuration reference (`osd_max_backfills`, `osd_recovery_max_active`).
 Set values only after checking client latency. The mClock scheduler manages these differently when it is in use: see
 the mClock configuration reference before you change them.

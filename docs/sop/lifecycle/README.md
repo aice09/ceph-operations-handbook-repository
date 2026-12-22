@@ -44,6 +44,12 @@ flowchart TD
 | 5 | [Scale out](scale-out.md) | CAUTION | Add hosts and OSDs, throttle the backfill |
 | 6 | [Certificate renewal](certificate-renewal.md) | CAUTION | cephadm certmgr, dashboard and RGW certificates |
 | 7 | [Daily and weekly checks](daily-weekly-checks.md) | SAFE | Read-only scripts on a schedule |
+| 8 | [Shut down the whole cluster](cluster-shutdown.md) | CRITICAL | Planned stop of every daemon, in order |
+| 9 | [Start the whole cluster](cluster-startup.md) | CAUTION | Bring a planned shutdown back, then open to clients |
+| 10 | [Recover after a power failure](power-failure-recovery.md) | CAUTION | Uncontrolled stop: count disks before any repair |
+| 11 | [Recover after a network failure](network-failure-recovery.md) | CAUTION | Hosts that lost contact, flapping OSDs |
+| 12 | [MDS maintenance](mds-maintenance.md) | CAUTION | Restart MDS daemons, take one file system down |
+| 13 | [RGW maintenance](rgw-maintenance.md) | CAUTION | Restart gateways without client errors |
 
 Related: [OSD flags and weights](../osd/osd-flags-and-weights.md) for the individual `noout` and `norebalance` flags,
 [upgrades](../upgrades/README.md) for changing Ceph versions, and the [runbooks index](../../runbooks/README.md) when a

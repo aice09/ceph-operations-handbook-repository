@@ -35,7 +35,9 @@ flowchart TD
 
 - `protocols` and `protocol` accept the COSI v0.2.2 enum value `S3`. Rook's example writes `s3`, which the Go enum
   does not list. Use `S3` in the manifests in this handbook.
-- `authenticationType` is required. The COSI v0.2.2 Go constant is `Key`. Rook's example writes `KEY`.
+- `authenticationType` is required and must be exactly `Key` or `IAM`. The COSI v0.2.2 sidecar compares the value with
+  these constants (`sidecar/pkg/bucketaccess/bucketaccess_controller.go`); any other spelling, such as the `KEY` in
+  Rook's example, is treated as an unknown type.
 
 > **UNVERIFIED** — whether the Rook driver v1.21.5 accepts `S3` and `Key`, or only the lowercase and uppercase forms in
 > Rook's examples. Check with the driver: create a `BucketAccessClass` in a test namespace, then `kubectl describe` it
@@ -51,7 +53,7 @@ kubectl apply -f examples/kubernetes/cosi/bucketclass.yaml
 kubectl apply -f examples/kubernetes/cosi/bucketaccessclass.yaml
 ```
 
-`bucketclass.yaml` sets `deletionPolicy: Retain`. `bucketaccessclass.yaml` sets `authenticationType: KEY`.
+`bucketclass.yaml` sets `deletionPolicy: Retain`. `bucketaccessclass.yaml` sets `authenticationType: Key`.
 
 ## 4. Create a claim and access
 

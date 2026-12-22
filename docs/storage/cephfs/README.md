@@ -18,6 +18,7 @@ CephFS is a POSIX-style file system on RADOS. Metadata runs on MDS daemons; data
 | [Subvolumes](subvolumes.md) | Volumes, subvolume groups, subvolumes, clones, pinning |
 | [Snapshots](snapshots.md) | `.snap` directories, `snap-schedule`, cephfs-mirror |
 | [Quotas and layouts](quotas-and-layouts.md) | Quota xattrs, file and directory layouts |
+| [Checks, scrub and recovery](checks-and-recovery.md) | Forward scrub, damage list, lost data PGs, standby checks |
 
 Related: [pools and CRUSH](../pools-and-crush.md), [erasure coding](../erasure-coding.md) (EC data pools for CephFS),
 [CephFS cheatsheet](../../cheatsheets/cephfs.md), [MDS runbook](../../runbooks/cephfs-mds-issues.md),

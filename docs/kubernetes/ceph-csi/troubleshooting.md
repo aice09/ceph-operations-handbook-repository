@@ -182,6 +182,45 @@ the omap cleanup. Those steps delete data.
 Use [removal.md](removal.md) for the full order of operations. The upstream commands are `rados getomapval`,
 `rbd remove` and `ceph fs subvolume rm`; each one deletes data.
 
+Before you remove anything, check whether the image still has a watcher and how much it holds:
+
+```bash
+POOL=kubernetes
+IMAGE=csi-vol-REPLACE_WITH_UUID
+rbd status "$POOL/$IMAGE"
+rbd du "$POOL/$IMAGE"
+```
+
+Lab output (19.2.3), an unmapped image:
+
+```text
+$ rbd status kubernetes/csi-vol-29226545-1991-4b86-b6cd-1a21b53fef10
+Watchers: none
+$ rbd du kubernetes/csi-vol-29226545-1991-4b86-b6cd-1a21b53fef10
+NAME                                          PROVISIONED  USED
+csi-vol-29226545-1991-4b86-b6cd-1a21b53fef10      100 MiB   0 B
+```
+
+A watcher is the node that has the image mapped; its address is the node's IP address. Move a confirmed orphan to the trash
+with an expiry date instead of removing it at once. This is reversible until the date passes:
+
+```bash
+POOL=kubernetes
+IMAGE=csi-vol-REPLACE_WITH_UUID
+rbd trash mv "$POOL/$IMAGE" --expires-at "$(date -d '+14 days' +%F)"
+rbd trash ls -l "$POOL"
+```
+
+Lab output (19.2.3):
+
+```text
+ID            NAME                                          SOURCE  DELETED_AT                STATUS                                    PARENT
+1112a7d342a5  csi-vol-29226545-1991-4b86-b6cd-1a21b53fef10  USER    Tue Dec 22 18:07:45 2026  protected until Mon Jan  4 23:59:59 2027
+```
+
+Trashed images still use space. If someone misses the volume, `rbd trash restore "$POOL/ID"` brings it back under the same
+name, so the old PV definition works again. After the date, `rbd trash rm "$POOL/ID"` removes it for good.
+
 ### Node loss and blocklisting
 
 When a node is down, pods on it stay `Terminating`, and the replacement pod cannot attach an RWO volume until the old

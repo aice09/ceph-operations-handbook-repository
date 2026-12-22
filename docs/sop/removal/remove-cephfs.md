@@ -137,9 +137,26 @@ systemd. The unit name pattern is not confirmed in the checked documentation.
 
 ## 10. Expected output
 
+Lab output (19.2.3). Every gate refuses until its condition is met:
+
 ```text
-Illustrative output of ceph fs ls after the removal
+$ ceph fs rm lab --yes-i-really-mean-it
+Error EINVAL: all MDS daemons must be inactive/failed before removing filesystem. See `ceph fs fail`.
+$ ceph osd pool rm cephfs.lab.data cephfs.lab.data --yes-i-really-really-mean-it
+Error EBUSY: pool 'cephfs.lab.data' is in use by CephFS
+$ ceph fs fail lab
+lab marked not joinable; MDS cannot join the cluster. All MDS ranks marked failed.
+$ ceph health detail
+HEALTH_ERR 1 filesystem is degraded; 1 filesystem is offline
+[WRN] FS_DEGRADED: 1 filesystem is degraded
+    fs lab is degraded
+[ERR] MDS_ALL_DOWN: 1 filesystem is offline
+    fs lab is offline because no MDS is active for it.
+$ ceph fs rm lab --yes-i-really-mean-it
+$ ceph fs ls
 No filesystems enabled
+$ ceph osd pool rm cephfs.lab.data cephfs.lab.data --yes-i-really-really-mean-it
+pool 'cephfs.lab.data' removed
 ```
 
 ```text
