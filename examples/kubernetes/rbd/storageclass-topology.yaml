@@ -1,0 +1,24 @@
+# One pool per zone. Needs nodeplugin --domainlabels (chart: topology.domainLabels) and labelled nodes.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: csi-rbd-topology
+provisioner: rbd.csi.ceph.com
+parameters:
+  clusterID: REPLACE_WITH_FSID
+  imageFeatures: layering
+  topologyConstrainedPools: |
+    [
+      {"poolName": "k8s-zone-a", "domainSegments": [{"domainLabel": "zone", "value": "zone-a"}]},
+      {"poolName": "k8s-zone-b", "domainSegments": [{"domainLabel": "zone", "value": "zone-b"}]}
+    ]
+  csi.storage.k8s.io/fstype: ext4
+  csi.storage.k8s.io/provisioner-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/provisioner-secret-namespace: ceph-csi-rbd
+  csi.storage.k8s.io/controller-expand-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/controller-expand-secret-namespace: ceph-csi-rbd
+  csi.storage.k8s.io/node-stage-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/node-stage-secret-namespace: ceph-csi-rbd
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer     # the pod is scheduled first, then its zone picks the pool

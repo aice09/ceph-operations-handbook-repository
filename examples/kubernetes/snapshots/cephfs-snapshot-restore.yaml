@@ -1,0 +1,45 @@
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: shared-content-snap
+  namespace: storage-demo
+spec:
+  volumeSnapshotClassName: csi-cephfs-snapclass
+  source:
+    persistentVolumeClaimName: shared-content
+---
+# Full, writable copy: Ceph copies the data, so time grows with size.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-content-restore
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: shared-content-snap
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+---
+# Shallow, read-only view of the snapshot: constant time, no copy.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-content-view
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: shared-content-snap
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 10Gi

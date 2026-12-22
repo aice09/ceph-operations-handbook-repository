@@ -1,0 +1,47 @@
+# LUKS volumes with a random passphrase per image, wrapped by the key in csi-rbd-kek.
+# Losing csi-rbd-kek means losing every volume of this class. Back it up outside this cluster first.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-encryption-kms-config
+  namespace: ceph-csi-rbd
+data:
+  config.json: |-
+    {
+      "k8s-metadata": {
+        "encryptionKMSType": "metadata",
+        "secretName": "csi-rbd-kek",
+        "secretNamespace": "ceph-csi-rbd"
+      }
+    }
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: csi-rbd-kek
+  namespace: ceph-csi-rbd
+stringData:
+  encryptionPassphrase: REPLACE_WITH_RANDOM_PASSPHRASE
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: csi-rbd-encrypted
+provisioner: rbd.csi.ceph.com
+parameters:
+  clusterID: REPLACE_WITH_FSID
+  pool: kubernetes
+  imageFeatures: layering,exclusive-lock,object-map,fast-diff,deep-flatten
+  encrypted: "true"
+  encryptionKMSID: k8s-metadata
+  csi.storage.k8s.io/fstype: ext4
+  csi.storage.k8s.io/provisioner-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/provisioner-secret-namespace: ceph-csi-rbd
+  csi.storage.k8s.io/controller-expand-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/controller-expand-secret-namespace: ceph-csi-rbd
+  csi.storage.k8s.io/controller-publish-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/controller-publish-secret-namespace: ceph-csi-rbd
+  csi.storage.k8s.io/node-stage-secret-name: csi-rbd-secret
+  csi.storage.k8s.io/node-stage-secret-namespace: ceph-csi-rbd
+reclaimPolicy: Retain
+allowVolumeExpansion: true

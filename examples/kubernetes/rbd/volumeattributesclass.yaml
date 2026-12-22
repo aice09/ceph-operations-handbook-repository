@@ -1,0 +1,11 @@
+# krbd QoS through cgroup v2 io.max. Alpha in ceph-csi; Kubernetes 1.34+; applied at the next pod start.
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: rbd-standard
+driverName: rbd.csi.ceph.com
+parameters:
+  maxReadIops: "2000"
+  maxWriteIops: "1000"
+  maxReadBps: "209715200"
+  maxWriteBps: "104857600"

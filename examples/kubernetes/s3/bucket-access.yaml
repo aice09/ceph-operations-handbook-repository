@@ -1,0 +1,23 @@
+# Endpoint and bucket are not secret; the keys are. Create the Secret from the radosgw-admin output,
+# see object-storage-s3-cosi.md. The key names match what a Rook ObjectBucketClaim generates.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-backup
+  namespace: storage-demo
+data:
+  S3_ENDPOINT: https://s3.example.com
+  BUCKET_NAME: orders-backup
+  AWS_DEFAULT_REGION: us-east-1
+  # Newer AWS SDKs add CRC checksums to every request; older RGW releases may reject them.
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orders-backup
+  namespace: storage-demo
+stringData:
+  AWS_ACCESS_KEY_ID: REPLACE_WITH_ACCESS_KEY
+  AWS_SECRET_ACCESS_KEY: REPLACE_WITH_SECRET_KEY

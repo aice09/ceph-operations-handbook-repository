@@ -1,0 +1,39 @@
+# Existing RBD image kubernetes/legacy-data exposed to Kubernetes. No resize, snapshot or clone through CSI.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: legacy-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 10Gi
+  persistentVolumeReclaimPolicy: Retain     # the driver cannot delete static images
+  storageClassName: ""
+  volumeMode: Filesystem
+  csi:
+    driver: rbd.csi.ceph.com
+    fsType: ext4
+    volumeHandle: legacy-data               # must equal the image name
+    nodeStageSecretRef:
+      name: csi-rbd-secret
+      namespace: ceph-csi-rbd
+    volumeAttributes:
+      clusterID: REPLACE_WITH_FSID
+      pool: kubernetes
+      staticVolume: "true"
+      imageFeatures: layering
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: legacy-data
+  namespace: storage-demo
+spec:
+  storageClassName: ""
+  volumeName: legacy-data
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

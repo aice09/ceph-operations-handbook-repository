@@ -1,0 +1,28 @@
+# For the raw-manifest install. The Helm chart renders this object from csiConfig.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-config
+  namespace: ceph-csi-rbd
+data:
+  config.json: |-
+    [
+      {
+        "clusterID": "REPLACE_WITH_FSID",
+        "monitors": [
+          "10.10.10.11:3300",
+          "10.10.10.12:3300",
+          "10.10.10.13:3300"
+        ]
+      }
+    ]
+---
+# Mounted by the plugin pods; without it they stay in ContainerCreating. "{}" means no KMS.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-encryption-kms-config
+  namespace: ceph-csi-rbd
+data:
+  config.json: |-
+    {}

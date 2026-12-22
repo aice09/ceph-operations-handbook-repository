@@ -1,0 +1,145 @@
+# Logical PostgreSQL backup to RGW S3, and its restore. Needs Secret orders-db (password) and the
+# Secret/ConfigMap "orders-backup" from ../s3/bucket-access.yaml.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: orders-db-backup
+  namespace: storage-demo
+spec:
+  schedule: "17 2 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 14400
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999}
+          initContainers:
+            - name: dump
+              image: docker.io/library/postgres:17.6-bookworm
+              command:
+                - bash
+                - -euo
+                - pipefail
+                - -c
+                - |
+                  pg_dump --format=custom --file=/work/orders.dump
+                  pg_restore --list /work/orders.dump > /dev/null   # refuse to upload an unreadable dump
+                  cd /work && sha256sum orders.dump > orders.dump.sha256
+              env:
+                - {name: PGHOST, value: orders-db}
+                - {name: PGUSER, value: orders}
+                - {name: PGDATABASE, value: orders}
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: orders-db, key: password}
+              volumeMounts:
+                - {name: work, mountPath: /work}
+              resources:
+                requests: {cpu: 250m, memory: 256Mi}
+                limits: {memory: 1Gi}
+          containers:
+            - name: upload
+              image: docker.io/amazon/aws-cli:2.31.0
+              command:
+                - sh
+                - -euc
+                - |
+                  key="pgdump/$(date -u +%Y%m%dT%H%M%SZ)"
+                  for f in orders.dump orders.dump.sha256; do
+                    aws --endpoint-url "$S3_ENDPOINT" s3 cp "/work/$f" "s3://$BUCKET_NAME/$key/$f"
+                  done
+                  printf '%s' "$key" > /work/latest
+                  aws --endpoint-url "$S3_ENDPOINT" s3 cp /work/latest "s3://$BUCKET_NAME/pgdump/LATEST"
+              env:
+                - {name: HOME, value: /tmp}
+              envFrom:
+                - configMapRef: {name: orders-backup}
+                - secretRef: {name: orders-backup}
+              volumeMounts:
+                - {name: work, mountPath: /work}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {memory: 512Mi}
+          volumes:
+            - name: work
+              ephemeral:                    # sized for the dump, removed with the pod
+                volumeClaimTemplate:
+                  spec:
+                    storageClassName: csi-rbd-sc
+                    accessModes: ["ReadWriteOnce"]
+                    resources:
+                      requests:
+                        storage: 50Gi
+---
+# Restores into a NEW database so the live one is never overwritten. Suspended: unsuspend to run.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: orders-db-restore
+  namespace: storage-demo
+spec:
+  suspend: true
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999}
+      initContainers:
+        - name: download
+          image: docker.io/amazon/aws-cli:2.31.0
+          command:
+            - sh
+            - -euc
+            - |
+              key="$(aws --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$BUCKET_NAME/pgdump/LATEST" -)"
+              aws --endpoint-url "$S3_ENDPOINT" s3 cp --recursive "s3://$BUCKET_NAME/$key/" /work/
+              cd /work && sha256sum -c orders.dump.sha256
+          env:
+            - {name: HOME, value: /tmp}
+          envFrom:
+            - configMapRef: {name: orders-backup}
+            - secretRef: {name: orders-backup}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+      containers:
+        - name: restore
+          image: docker.io/library/postgres:17.6-bookworm
+          command:
+            - bash
+            - -euo
+            - pipefail
+            - -c
+            - |
+              createdb orders_restore       # fails if it exists, on purpose
+              pg_restore --exit-on-error --no-owner --dbname=orders_restore /work/orders.dump
+              psql -d orders_restore -c '\dt+'
+          env:
+            - {name: PGHOST, value: orders-db}
+            - {name: PGUSER, value: orders}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: {name: orders-db, key: password}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: work
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                storageClassName: csi-rbd-sc
+                accessModes: ["ReadWriteOnce"]
+                resources:
+                  requests:
+                    storage: 50Gi

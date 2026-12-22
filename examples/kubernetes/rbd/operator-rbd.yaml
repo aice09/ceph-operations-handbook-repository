@@ -1,0 +1,39 @@
+# ceph-csi-operator v1.1.2. The ClientProfile name is the clusterID used by StorageClasses.
+apiVersion: csi.ceph.io/v1
+kind: Driver
+metadata:
+  name: rbd.csi.ceph.com
+  namespace: ceph-csi-operator-system
+spec:
+  snapshotPolicy: volumeSnapshot
+---
+apiVersion: csi.ceph.io/v1
+kind: Driver
+metadata:
+  name: cephfs.csi.ceph.com
+  namespace: ceph-csi-operator-system
+spec:
+  snapshotPolicy: volumeSnapshot
+  cephFsClientType: kernel
+---
+apiVersion: csi.ceph.io/v1
+kind: CephConnection
+metadata:
+  name: ceph-main
+  namespace: ceph-csi-operator-system
+spec:
+  monitors:
+    - 10.10.10.11:3300
+    - 10.10.10.12:3300
+    - 10.10.10.13:3300
+---
+apiVersion: csi.ceph.io/v1
+kind: ClientProfile
+metadata:
+  name: ceph-main
+  namespace: ceph-csi-operator-system
+spec:
+  cephConnectionRef:
+    name: ceph-main
+  cephFs:
+    subVolumeGroup: csi

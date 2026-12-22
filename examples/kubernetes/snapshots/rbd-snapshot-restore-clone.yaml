@@ -1,0 +1,43 @@
+# Apply the three objects in order: the restore needs READYTOUSE=true on the snapshot.
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: rbd-pvc-snap
+  namespace: storage-demo
+spec:
+  volumeSnapshotClassName: csi-rbd-snapclass
+  source:
+    persistentVolumeClaimName: rbd-pvc
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbd-pvc-restore
+  namespace: storage-demo
+spec:
+  storageClassName: csi-rbd-sc
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: rbd-pvc-snap
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi                          # not smaller than the snapshot's restoreSize
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbd-pvc-clone
+  namespace: storage-demo
+spec:
+  storageClassName: csi-rbd-sc              # same pool and radosNamespace as the source
+  dataSource:
+    kind: PersistentVolumeClaim
+    name: rbd-pvc
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

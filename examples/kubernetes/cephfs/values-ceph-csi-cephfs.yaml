@@ -1,0 +1,19 @@
+# Helm values for ceph-csi/ceph-csi-cephfs 3.18.2. Only what differs from the chart defaults.
+csiConfig:
+  - clusterID: REPLACE_WITH_FSID
+    monitors:
+      - 10.10.10.11:3300
+      - 10.10.10.12:3300
+      - 10.10.10.13:3300
+    cephFS:
+      subvolumeGroup: csi                   # must exist: ceph fs subvolumegroup create cephfs csi
+      kernelMountOptions: ms_mode=prefer-crc  # needed for port 3300; kernel 5.11+
+provisioner:
+  replicaCount: 3
+nodeplugin:
+  tolerations:
+    - operator: Exists
+storageClass:
+  create: false
+secret:
+  create: false

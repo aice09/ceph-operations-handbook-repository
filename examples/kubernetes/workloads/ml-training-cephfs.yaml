@@ -1,0 +1,181 @@
+# Datasets read-only, checkpoints and models read-write, all on CephFS.
+# 1. dataset-load fills "dataset-work"  2. snapshot it  3. train mounts the snapshot read-only.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dataset-work
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  accessModes: ["ReadWriteMany"]
+  resources:
+    requests:
+      storage: 500Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-store
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  accessModes: ["ReadWriteMany"]
+  resources:
+    requests:
+      storage: 200Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dataset-load
+  namespace: storage-demo
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, fsGroupChangePolicy: OnRootMismatch}
+      containers:
+        - name: load
+          image: docker.io/library/python:3.13.7-slim
+          # Stand-in for a real download. Few large shards beat millions of small files on the MDS.
+          command:
+            - python3
+            - -c
+            - |
+              import hashlib, os, pathlib
+              root = pathlib.Path("/work/v1"); root.mkdir(exist_ok=True)
+              sums = []
+              for i in range(8):
+                  data = os.urandom(4 << 20)
+                  tmp = root / f".shard-{i:05d}.tmp"; tmp.write_bytes(data)
+                  tmp.rename(root / f"shard-{i:05d}.bin")
+                  sums.append(f"{hashlib.sha256(data).hexdigest()}  shard-{i:05d}.bin")
+              (root / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+          volumeMounts:
+            - {name: work, mountPath: /work}
+          resources:
+            requests: {cpu: 500m, memory: 256Mi}
+            limits: {memory: 512Mi}
+      volumes:
+        - name: work
+          persistentVolumeClaim: {claimName: dataset-work}
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: dataset-v1
+  namespace: storage-demo
+spec:
+  volumeSnapshotClassName: csi-cephfs-snapclass
+  source:
+    persistentVolumeClaimName: dataset-work
+---
+# Immutable dataset version: snapshot-backed, no data copied.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dataset-v1
+  namespace: storage-demo
+spec:
+  storageClassName: csi-cephfs-sc
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: dataset-v1
+  accessModes: ["ReadOnlyMany"]
+  resources:
+    requests:
+      storage: 500Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: train
+  namespace: storage-demo
+spec:
+  completionMode: Indexed                   # sets JOB_COMPLETION_INDEX, used as the rank
+  completions: 4
+  parallelism: 4
+  backoffLimit: 8
+  template:
+    metadata:
+      labels: {app: train}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, fsGroupChangePolicy: OnRootMismatch}
+      containers:
+        - name: worker
+          image: docker.io/library/python:3.13.7-slim   # replace with your framework image, pinned by digest
+          command:
+            - python3
+            - -u
+            - -c
+            - |
+              import json, os, pathlib, time
+              rank = int(os.environ["JOB_COMPLETION_INDEX"])
+              world = 4
+              shards = sorted(pathlib.Path("/dataset/v1").glob("shard-*.bin"))[rank::world]
+              out = pathlib.Path("/models/run-001/ckpt"); out.mkdir(parents=True, exist_ok=True)
+              ck = out / f"rank-{rank}.json"
+              start = json.loads(ck.read_text())["epoch"] + 1 if ck.exists() else 0   # resume
+              for epoch in range(start, 5):
+                  n = sum(len(s.read_bytes()) for s in shards)
+                  tmp = ck.with_suffix(".tmp")
+                  with open(tmp, "w") as f:
+                      json.dump({"epoch": epoch, "bytes": n}, f); f.flush(); os.fsync(f.fileno())
+                  tmp.rename(ck)            # atomic replace: a killed pod leaves the old checkpoint
+                  print(f"rank {rank} epoch {epoch} read {n} bytes"); time.sleep(1)
+          volumeMounts:
+            - {name: dataset, mountPath: /dataset, readOnly: true}
+            - {name: models, mountPath: /models}
+            - {name: scratch, mountPath: /scratch}
+          resources:                        # add nvidia.com/gpu (or your device plugin's resource) here
+            requests: {cpu: "1", memory: 512Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: dataset
+          persistentVolumeClaim: {claimName: dataset-v1, readOnly: true}
+        - name: models
+          persistentVolumeClaim: {claimName: model-store}
+        - name: scratch                     # per-pod temporary RBD volume, deleted with the pod
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                storageClassName: csi-rbd-sc
+                accessModes: ["ReadWriteOnce"]
+                resources:
+                  requests:
+                    storage: 20Gi
+---
+# Serving: many replicas share the model files read-only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-server
+  namespace: storage-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: model-server}
+  template:
+    metadata:
+      labels: {app: model-server}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: server
+          image: docker.io/library/python:3.13.7-slim
+          command: ["python3", "-m", "http.server", "8080", "--directory", "/models"]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            tcpSocket: {port: 8080}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: model-store}

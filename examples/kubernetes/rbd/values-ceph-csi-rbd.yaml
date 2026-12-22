@@ -1,0 +1,21 @@
+# Helm values for ceph-csi/ceph-csi-rbd 3.18.2. Only what differs from the chart defaults.
+csiConfig:
+  - clusterID: REPLACE_WITH_FSID            # `ceph fsid`, no uppercase, at most 36 bytes
+    monitors:                               # every monitor; v2 port 3300 or v1 port 6789
+      - 10.10.10.11:3300
+      - 10.10.10.12:3300
+      - 10.10.10.13:3300
+provisioner:
+  replicaCount: 3                           # one per node (required anti-affinity)
+nodeplugin:
+  tolerations:                              # run wherever a pod with a volume can run
+    - operator: Exists
+storageClass:
+  create: false                             # managed from storageclass.yaml
+secret:
+  create: false                             # never keep a CephX key in values files
+cephconf: |
+  [global]
+    auth_cluster_required = cephx
+    auth_service_required = cephx
+    auth_client_required = cephx

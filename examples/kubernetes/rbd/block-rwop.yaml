@@ -1,0 +1,35 @@
+# Raw block device, and only one pod in the whole cluster may use it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbd-block-pvc
+  namespace: storage-demo
+spec:
+  storageClassName: csi-rbd-sc
+  accessModes:
+    - ReadWriteOncePod
+  volumeMode: Block
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rbd-block-pod
+  namespace: storage-demo
+spec:
+  containers:
+    - name: app
+      image: docker.io/library/busybox:1.37.0
+      command: ["sh", "-c", "blockdev --getsize64 /dev/xvda; exec sleep infinity"]
+      volumeDevices:                        # not volumeMounts
+        - name: data
+          devicePath: /dev/xvda
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 32Mi}
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: rbd-block-pvc
