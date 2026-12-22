@@ -1,0 +1,13 @@
+# ReadWriteMany PVC shared by several pods on different nodes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cephfs-pvc
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: csi-cephfs-sc

@@ -83,8 +83,10 @@ ceph mon set auth_allowed_ciphers aes,aes256k           # only if the check abov
 
 ### Step 2 — Daemon keys (package-based only)
 
-On cephadm, skip to step 3 unless `AUTH_INSECURE_SERVICE_KEY_TYPE` is still raised; then use
-`ceph orch daemon rotate-key NAME` for the daemons it lists, after setting the preferred cipher as in step 5.
+On cephadm, the upgrade rotates these keys; skip to step 3. If `AUTH_INSECURE_SERVICE_KEY_TYPE` is still raised
+afterwards, do not use `ceph orch daemon rotate-key`: 21.2.2 rejects it
+([why](../../security/key-rotation.md#orchestrator-rotate-key-not-available-in-2122)). Read the `cephadm` log
+(`ceph log last 100 debug cephadm`) for the failed rotation and escalate before rotating cephadm-managed keys by hand.
 
 Monitors share one key. Rotate it with the full quorum present, keep the file safe, then restart monitors one by one:
 

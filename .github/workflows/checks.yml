@@ -1,0 +1,32 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"   # weekly: are the release tables still current?
+permissions:
+  contents: read
+jobs:
+  docs:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pyyaml
+      - name: Documentation standard, links, YAML/JSON fences
+        run: python3 tests/check_docs.py
+      - name: Ceph command prefixes
+        run: python3 tests/check_ceph_commands.py
+      - name: Shell scripts
+        run: |
+          git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+          git ls-files -z '*.sh' | xargs -0 shellcheck -x
+  releases:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pyyaml
+      - name: Upstream releases.yml has nothing newer than docs/releases
+        run: python3 scripts/update-releases.py --check

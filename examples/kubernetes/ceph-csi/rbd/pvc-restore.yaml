@@ -1,0 +1,17 @@
+# Restore a VolumeSnapshot into a new PVC. The size must be at least the snapshot restoreSize.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbd-pvc-restore
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  storageClassName: csi-rbd-sc
+  dataSource:
+    name: rbd-pvc-snapshot
+    kind: VolumeSnapshot
+    apiGroup: snapshot.storage.k8s.io
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

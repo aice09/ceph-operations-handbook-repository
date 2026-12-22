@@ -1,0 +1,22 @@
+# Rook-side objects for the Ceph COSI driver (Rook v1.21.5, deploy/examples/cosi/cephcosidriver.yaml).
+# The COSI driver needs a CephObjectStoreUser with bucket and user capabilities for each CephObjectStore.
+# Rook's own example grants "*" on both; that is broader than least privilege. See ceph-cosi-driver.md.
+apiVersion: ceph.rook.io/v1
+kind: CephCOSIDriver
+metadata:
+  name: ceph-cosi-driver
+  namespace: rook-ceph
+spec:
+  deploymentStrategy: "Auto"
+---
+apiVersion: ceph.rook.io/v1
+kind: CephObjectStoreUser
+metadata:
+  name: cosi
+  namespace: rook-ceph
+spec:
+  store: REPLACE_WITH_OBJECT_STORE_NAME
+  displayName: "user for cosi"
+  capabilities:
+    user: "*"
+    bucket: "*"

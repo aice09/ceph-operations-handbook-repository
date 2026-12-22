@@ -1,0 +1,33 @@
+# StatefulSet with one RBD volume per replica. Each replica gets its own PVC (data-<name>-<ordinal>).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: REPLACE_WITH_APP_NAME
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  serviceName: REPLACE_WITH_APP_NAME
+  replicas: 3
+  selector:
+    matchLabels:
+      app: REPLACE_WITH_APP_NAME
+  template:
+    metadata:
+      labels:
+        app: REPLACE_WITH_APP_NAME
+    spec:
+      containers:
+        - name: app
+          image: REPLACE_WITH_IMAGE
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/app
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: csi-rbd-sc
+        resources:
+          requests:
+            storage: 10Gi

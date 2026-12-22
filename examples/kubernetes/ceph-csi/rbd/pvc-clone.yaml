@@ -1,0 +1,16 @@
+# Clone an existing PVC in the same StorageClass. The source PVC must be in the same namespace.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbd-pvc-clone
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  storageClassName: csi-rbd-sc
+  dataSource:
+    name: rbd-pvc
+    kind: PersistentVolumeClaim
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

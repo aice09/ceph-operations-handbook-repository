@@ -1,0 +1,11 @@
+# BucketAccessClass. authenticationType is required by the CRD. Rook's example uses KEY; the COSI v0.2.2
+# Go constant is "Key". Check the value the driver accepts before you rely on it (see ceph-cosi-driver.md).
+kind: BucketAccessClass
+apiVersion: objectstorage.k8s.io/v1alpha1
+metadata:
+  name: sample-bac
+driverName: rook-ceph.ceph.objectstorage.k8s.io
+authenticationType: KEY
+parameters:
+  objectStoreUserSecretName: REPLACE_WITH_COSI_USER_SECRET_NAME
+  objectStoreUserSecretNamespace: rook-ceph

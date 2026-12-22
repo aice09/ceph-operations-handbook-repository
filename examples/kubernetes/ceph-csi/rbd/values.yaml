@@ -1,0 +1,65 @@
+# Helm values for the ceph-csi RBD chart (charts/ceph-csi-rbd at tag v3.18.2).
+# Keys are taken from charts/ceph-csi-rbd/values.yaml at that tag. Replace every REPLACE_WITH_ value.
+# Install from a checkout of the tag:
+#   helm install --namespace ceph-csi-rbd ceph-csi-rbd ./charts/ceph-csi-rbd -f values.yaml
+
+# Monitor and cluster configuration. The chart renders this into the ceph-csi-config ConfigMap.
+# clusterID must match the clusterID used in the StorageClass and VolumeSnapshotClass.
+csiConfig:
+  - clusterID: REPLACE_WITH_CLUSTER_ID
+    monitors:
+      - "REPLACE_WITH_MON_1_ADDRESS:6789"
+      - "REPLACE_WITH_MON_2_ADDRESS:6789"
+      - "REPLACE_WITH_MON_3_ADDRESS:6789"
+    # Optional: rbd.netNamespaceFilePath (see examples/README.md, pod networking). Not set here.
+
+# Encryption KMS configuration. Empty means no KMS. See encryption.md.
+encryptionKMSConfig: {}
+
+# Keep the Secret out of the chart. Apply examples/kubernetes/ceph-csi/rbd/secret.yaml instead.
+secret:
+  create: false
+  name: csi-rbd-secret
+
+# Driver log verbosity. Lower logLevel in production (0 to 5).
+logLevel: 5
+sidecarLogLevel: 1
+
+nodeplugin:
+  # Set to OnDelete only when the nodeplugin uses the FUSE client (see upgrades.md).
+  updateStrategy: RollingUpdate
+  priorityClassName: system-node-critical
+
+provisioner:
+  replicaCount: 3
+  deployController: true
+  timeout: 60s
+  hardMaxCloneDepth: 8
+  softMaxCloneDepth: 4
+  maxSnapshotsOnImage: 450
+  minSnapshotsOnImage: 250
+  setmetadata: true
+
+# StorageClass created by the chart. The standalone manifest in storageclass.yaml is the
+# reference; keep the two in step if you use this switch.
+storageClass:
+  create: false
+  name: csi-rbd-sc
+  clusterID: REPLACE_WITH_CLUSTER_ID
+  pool: REPLACE_WITH_POOL
+  imageFeatures: "layering"
+  fstype: ext4
+  reclaimPolicy: Delete
+  allowVolumeExpansion: true
+  provisionerSecret: csi-rbd-secret
+  controllerExpandSecret: csi-rbd-secret
+  controllerPublishSecret: csi-rbd-secret
+  nodeStageSecret: csi-rbd-secret
+
+# VolumeSnapshotClass created by the chart. Requires the snapshot CRDs and controller.
+volumeSnapshotClass:
+  create: true
+  name: csi-rbdplugin-snapclass
+  clusterID: REPLACE_WITH_CLUSTER_ID
+  snapshotterSecret: csi-rbd-secret
+  deletionPolicy: Delete

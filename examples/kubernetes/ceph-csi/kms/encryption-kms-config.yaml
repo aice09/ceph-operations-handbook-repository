@@ -1,0 +1,18 @@
+# ConfigMap read by the ceph-csi plugin pods at /etc/ceph-csi-encryption-kms-config/config.json.
+# Each top-level key is the encryptionKMSID used in a StorageClass.
+# "metadata" stores the passphrase in a Kubernetes Secret (no external KMS; keep Secret access tight).
+# Vault and other KMS types: see docs/kubernetes/ceph-csi/encryption.md and examples/kms/vault in the ceph-csi tag.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-encryption-kms-config
+  namespace: ceph-csi-rbd
+data:
+  config.json: |-
+    {
+      "REPLACE_WITH_KMS_ID": {
+        "encryptionKMSType": "metadata",
+        "secretName": "REPLACE_WITH_PASSPHRASE_SECRET_NAME",
+        "secretNamespace": "ceph-csi-rbd"
+      }
+    }

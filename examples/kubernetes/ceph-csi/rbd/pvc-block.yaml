@@ -1,0 +1,14 @@
+# Raw block PVC: the application gets a block device node instead of a mounted filesystem.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: raw-block-pvc
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Block
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: csi-rbd-sc

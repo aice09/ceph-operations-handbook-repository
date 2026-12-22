@@ -1,0 +1,26 @@
+# Two replicas mounting the same CephFS PVC. Scale with care: the application must handle concurrent writers.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: REPLACE_WITH_APP_NAME
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: REPLACE_WITH_APP_NAME
+  template:
+    metadata:
+      labels:
+        app: REPLACE_WITH_APP_NAME
+    spec:
+      containers:
+        - name: app
+          image: REPLACE_WITH_IMAGE
+          volumeMounts:
+            - name: shared
+              mountPath: /srv/shared
+      volumes:
+        - name: shared
+          persistentVolumeClaim:
+            claimName: cephfs-pvc

@@ -1,0 +1,11 @@
+# BucketAccess: creates the credentials Secret (BucketInfo JSON) for the claim in the same namespace.
+kind: BucketAccess
+apiVersion: objectstorage.k8s.io/v1alpha1
+metadata:
+  name: sample-access
+  namespace: REPLACE_WITH_APP_NAMESPACE
+spec:
+  bucketClaimName: sample-bucket
+  bucketAccessClassName: sample-bac
+  credentialsSecretName: sample-access-secret
+  protocol: S3

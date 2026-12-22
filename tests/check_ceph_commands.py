@@ -23,6 +23,11 @@ DATA = ROOT / "tests/data"
 SIGS = json.loads((DATA / "ceph-signatures-19.2.3.json").read_text())["signatures"]
 NEWER = json.loads((DATA / "ceph-newer-prefixes.json").read_text())
 TOOLS = json.loads((DATA / "cli-subcommands-19.2.3.json").read_text())
+for _tool, _cmds in json.loads((DATA / "cli-additions-21.2.2.json").read_text()).items():
+    if _tool.startswith("_"):
+        continue
+    for _cmd, _add in _cmds.items():
+        TOOLS[_tool][_cmd] = sorted(set(TOOLS[_tool].get(_cmd, [])) | set(_add["options"]))
 FENCE = re.compile(r"^( *)```bash[^\n]*\n(.*?)^\1``` *$", re.M | re.S)
 START = re.compile(r"(?:^|[|;&(`]|\$\(|\bsudo|\bthen|\bdo|\belse|\bif|!| -- |\btime|\bwatch(?: -\S+(?: \d+)?)*|\btimeout \S+)"
                    r"\s*((?:ceph|rbd|rados|radosgw-admin)\s+.*)$")
@@ -67,6 +72,10 @@ def words(cmd):
     return out
 
 
+# PG commands handled by the primary OSD, not in MonCommands.h; doc/rados/troubleshooting/troubleshooting-pg.rst (21.2.2)
+PG_DAEMON_COMMANDS = {"query", "list_unfound", "mark_unfound_lost"}
+
+
 def drop_newer(args):
     out, skip = [], False
     for a in args:
@@ -96,6 +105,8 @@ def ceph(args):
         i += 1
     if not rest or rest[0] in {"daemon", "daemonperf", "tell", "ping"}:
         return None  # answered by the daemon, not the monitor table
+    if rest[0] == "pg" and len(rest) > 2 and rest[2] in PG_DAEMON_COMMANDS:
+        return None  # `ceph pg PGID query` goes to the PG's primary OSD
     prefix = max((p for p in LITERAL if tuple(rest[:len(p)]) == p), key=len, default=None)
     newer = max((p for p in NEWER if rest[:len(p.split())] == p.split()), key=len, default=None)
     if newer and (not prefix or len(newer.split()) > len(prefix)):
@@ -141,7 +152,7 @@ def tool(name, args):
         return None
     bad = [a.split("=")[0] for a in args if re.match(r"--[a-z]", a) and a.split("=")[0] not in allowed]
     bad = [b for b in bad if b not in {"--id", "--name", "--keyring", "--conf", "--cluster", "--format", "--help", "--user"}]
-    return f"unknown option {bad} (19.2.3): {name} {' '.join(args)}" if bad else None
+    return f"unknown option {bad} (19.2.3 + 21.2.2 additions): {name} {' '.join(args)}" if bad else None
 
 
 def commands(text):

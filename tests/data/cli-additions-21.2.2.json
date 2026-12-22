@@ -1,0 +1,50 @@
+{
+  "_comment": "Subcommands and options missing from the 19.2.3 tool output but present at the v21.2.2 tag. Each entry names its source file.",
+  "rbd": {
+    "mirror pool peer bootstrap create": {
+      "options": [
+        "--site-name"
+      ],
+      "source": "rbd/rbd-mirroring.rst"
+    },
+    "mirror pool peer bootstrap import": {
+      "options": [
+        "--site-name",
+        "--direction"
+      ],
+      "source": "rbd/rbd-mirroring.rst"
+    },
+    "mirror pool enable": {
+      "options": [
+        "--site-name"
+      ],
+      "source": "rbd/rbd-mirroring.rst"
+    }
+  },
+  "radosgw-admin": {
+    "sync status": {
+      "options": [],
+      "source": "radosgw/multisite.rst"
+    },
+    "bucket suspend": {
+      "options": [
+        "--bucket"
+      ],
+      "source": "man/8/radosgw-admin.rst"
+    },
+    "bucket unsuspend": {
+      "options": [
+        "--bucket"
+      ],
+      "source": "man/8/radosgw-admin.rst"
+    },
+    "zone delete": {
+      "options": [
+        "--rgw-zone",
+        "--rgw-zonegroup",
+        "--rgw-realm"
+      ],
+      "source": "src/rgw/radosgw-admin/radosgw-admin.cc (command table)"
+    }
+  }
+}

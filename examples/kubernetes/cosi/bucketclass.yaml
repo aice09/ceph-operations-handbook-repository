@@ -1,0 +1,11 @@
+# BucketClass (COSI objectstorage.k8s.io/v1alpha1). deletionPolicy and driverName are required by the CRD.
+# The parameters point at the Rook-generated user secret for the store (Rook: rook-ceph-object-user-<store>-cosi).
+kind: BucketClass
+apiVersion: objectstorage.k8s.io/v1alpha1
+metadata:
+  name: sample-bcc
+driverName: rook-ceph.ceph.objectstorage.k8s.io
+deletionPolicy: Retain
+parameters:
+  objectStoreUserSecretName: REPLACE_WITH_COSI_USER_SECRET_NAME
+  objectStoreUserSecretNamespace: rook-ceph

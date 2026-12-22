@@ -68,6 +68,9 @@ def tables(data, today):
 
 
 def main(argv):
+    if {"-h", "--help"} & set(argv):
+        print(__doc__.strip())
+        return 0
     check = "--check" in argv
     files = [a for a in argv if not a.startswith("--")]
     raw = Path(files[0]).read_text() if files else urllib.request.urlopen(URL, timeout=30).read().decode()
